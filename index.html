@@ -178,7 +178,15 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
   <div class="dlg">
     <h2>위치 권한이 필요합니다</h2>
     <p id="locWhy"></p>
-    <p><b>iPhone</b></p>
+    <div id="locIosApp" hidden>
+      <p><b>iPhone 홈 화면 앱에서 계속 안 되면</b> (iOS 26에서 홈 화면 웹앱만 위치가 막히는 현상이 보고돼 있습니다)</p>
+      <ol>
+        <li>홈 화면의 이 앱 아이콘을 길게 눌러 삭제합니다.</li>
+        <li>Safari로 이 주소를 열고 공유 → ‘홈 화면에 추가’를 누릅니다.</li>
+        <li>추가 화면에서 <b>‘웹 앱으로 열기’(Open as Web App)를 끄고</b> 추가합니다. 아이콘을 누르면 Safari로 열려 위치가 정상 작동합니다.</li>
+      </ol>
+    </div>
+    <p><b>iPhone 권한 설정</b></p>
     <ol>
       <li>설정 → 개인정보 보호 및 보안 → 위치 서비스를 켭니다.</li>
       <li>같은 화면 아래 <b>Safari 웹 사이트</b> → ‘앱을 사용하는 동안’을 고릅니다.</li>
@@ -186,7 +194,8 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
       <li>홈 화면의 이 앱을 완전히 닫았다가 다시 열고 ‘내 위치순’을 누른 뒤 ‘허용’을 누릅니다.</li>
     </ol>
     <p><b>Android</b>: 주소창 왼쪽 자물쇠(또는 설정) → 권한 → 위치 → 허용</p>
-    <div class="row"><button class="pri" id="btnLocRetry">다시 시도</button><button id="btnLocClose">닫기</button></div>
+    <div class="row"><button class="pri" id="btnLocRetry">다시 시도</button><button id="btnLocArea">선택 지역 중심으로 정렬</button></div>
+    <div class="row"><button id="btnLocClose">닫기</button></div>
   </div>
 </dialog>
 <div class="toast" id="toast"></div>
@@ -537,7 +546,13 @@ function getPos(high){
   return new Promise((ok, no) => navigator.geolocation.getCurrentPosition(ok, no,
     high ? {enableHighAccuracy:true, timeout:10000, maximumAge:60000} : {enableHighAccuracy:false, timeout:20000, maximumAge:300000}));
 }
-function locHelp(why){ $('locWhy').textContent = why; $('dlgLoc').showModal(); }
+const isIosApp = () => /iPhone|iPad|iPod/.test(navigator.userAgent) && (navigator.standalone === true || matchMedia('(display-mode: standalone)').matches);
+function locHelp(why){ $('locWhy').textContent = why; $('locIosApp').hidden = !isIosApp(); $('dlgLoc').showModal(); }
+function areaCenter(){   // 위치를 못 쓸 때: 선택한 시·군·구(없으면 시·도) 병원들의 중심을 기준점으로
+  const hs = regionList(false).filter(h => h.lat != null);
+  if (!hs.length) return null;
+  return [hs.reduce((a,h) => a + h.lat, 0) / hs.length, hs.reduce((a,h) => a + h.lng, 0) / hs.length];
+}
 async function locate(){
   if (!window.isSecureContext) return locHelp('https 주소에서만 위치를 쓸 수 있습니다.');
   if (!navigator.geolocation) return locHelp('이 브라우저는 위치 기능을 지원하지 않습니다.');
@@ -556,6 +571,8 @@ async function locate(){
 $('sortDist').onclick = locate;
 $('btnLocRetry').onclick = () => { $('dlgLoc').close(); locate(); };
 $('btnLocClose').onclick = () => $('dlgLoc').close();
+$('btnLocArea').onclick = () => { $('dlgLoc').close(); const c = areaCenter(); if (!c) return toast('지역 자료가 없습니다');
+  st.pos = c; st.sort = 'dist'; render(); toast(`${st.sgg || SHORT[st.sido] || st.sido} 중심 기준으로 정렬했습니다(실제 내 위치 아님)`); };
 $('btnSet').onclick = openSet;
 $('btnClose').onclick = () => $('dlgSet').close();
 $('btnHot').onclick = async () => {
