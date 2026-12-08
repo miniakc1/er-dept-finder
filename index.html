@@ -80,6 +80,9 @@ details.more summary{color:var(--sub);cursor:pointer;padding:4px 0}
 .act{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
 .act a,.act button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:48px;background:var(--card);border:0;text-decoration:none;color:var(--ink);font-size:15px;font-weight:600;padding:6px}
 .act a.call{color:var(--no);white-space:nowrap;font-size:14.5px;letter-spacing:-.2px}
+.act a.call2{color:var(--ink);font-size:14.5px;white-space:nowrap}
+.act a span{display:flex;flex-direction:column;align-items:flex-start;line-height:1.2}.act a span small{font-size:11px;font-weight:600;opacity:.75}
+.addr .cp{border:1px solid var(--line);background:transparent;border-radius:6px;font-size:12px;padding:1px 6px;margin-left:4px;color:var(--sub)}
 .act a.dis{color:var(--sub);font-weight:400;pointer-events:none}
 .act svg{width:18px;height:18px;flex:none}
 .eq{display:flex;gap:4px;padding:0 12px 8px;flex-wrap:wrap;font-size:12px}
@@ -163,8 +166,27 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
       <button id="btnClearCache">기본정보 다시 받기</button>
       <button id="btnClose">닫기</button>
     </div>
+    <h2 style="margin-top:18px">병원 핫라인</h2>
+    <p id="hotMsg">핫라인 연락처는 암호로 잠겨 있습니다.</p>
+    <input id="inHot" type="password" placeholder="핫라인 암호" autocomplete="off">
+    <div class="row"><button class="pri" id="btnHot">핫라인 열기</button><button id="btnHotOff">핫라인 지우기</button></div>
     <p id="usage"></p>
     <p>병원 기본정보(진료과목·전화·주소)는 7일간 보관합니다. 키와 즐겨찾기는 이 기기에만 저장됩니다.</p>
+  </div>
+</dialog>
+<dialog id="dlgLoc">
+  <div class="dlg">
+    <h2>위치 권한이 필요합니다</h2>
+    <p id="locWhy"></p>
+    <p><b>iPhone</b></p>
+    <ol>
+      <li>설정 → 개인정보 보호 및 보안 → 위치 서비스를 켭니다.</li>
+      <li>같은 화면 아래 <b>Safari 웹 사이트</b> → ‘앱을 사용하는 동안’을 고릅니다.</li>
+      <li>설정 → 앱 → Safari → <b>위치</b> → ‘묻기’ 또는 ‘허용’을 고릅니다.</li>
+      <li>홈 화면의 이 앱을 완전히 닫았다가 다시 열고 ‘내 위치순’을 누른 뒤 ‘허용’을 누릅니다.</li>
+    </ol>
+    <p><b>Android</b>: 주소창 왼쪽 자물쇠(또는 설정) → 권한 → 위치 → 허용</p>
+    <div class="row"><button class="pri" id="btnLocRetry">다시 시도</button><button id="btnLocClose">닫기</button></div>
   </div>
 </dialog>
 <div class="toast" id="toast"></div>
@@ -204,6 +226,7 @@ const st = {
   key: LS.get('key',''), sido: LS.get('sido','충청남도'), sgg: LS.get('sgg',''), favs: LS.get('favs',[]),
   base: LS.get('base',null),            // {t, list:[...]} 전국 기본정보
   stage1: LS.get('stage1',{}),          // 시도별 STAGE1 단독 호출 가능 여부
+  hot: LS.get('hot', null),            // 복호화한 핫라인 [[이름,지역,휴대폰,업무,위도,경도],...] (이 기기에만 저장)
   beds: {}, msgs: [], at: null, loading: false, err: '',
   q: '', mode: null, tab: 'all', sort: 'bed', pos: null
 };
@@ -261,7 +284,7 @@ async function loadBase(force){
       tel1:i.dutyTel1||'', tel3:i.dutyTel3||'', dgid:(i.dgidIdName||'').split(',').map(x=>x.trim()).filter(Boolean) };
   });
   if (!list.length) throw new Error('기본정보가 비어 있습니다');
-  st.base = { t: Date.now(), list }; LS.set('base', st.base);
+  st.base = { t: Date.now(), list }; LS.set('base', st.base); hotMap = null;
 }
 
 /* ---- 2) 실시간 가용병상: STAGE1만으로 되면 1회, 안 되면 시군구별 ---- */
@@ -311,6 +334,38 @@ async function load(){
   st.loading = false;
   fillSido(); fillSgg(); render();
 }
+
+/* ================= 병원 핫라인 (암호화 파일 hotline.enc.json) ================= */
+const HOT_SIDO = {'충남':'충청남도','세종':'세종특별자치시','충북':'충청북도','대전':'대전광역시','경기':'경기도','서울':'서울특별시','인천':'인천광역시','전북':'전북특별자치도',
+  '강원':'강원특별자치도','경북':'경상북도','경남':'경상남도','부산':'부산광역시','대구':'대구광역시','울산':'울산광역시','광주':'전남광주통합특별시','전남':'전남광주통합특별시','제주':'제주특별자치도'};
+const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function unlockHot(pw){
+  const blob = await fetch('hotline.enc.json', {cache:'no-store'}).then(r => { if (!r.ok) throw new Error('핫라인 파일 없음'); return r.json(); });
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
+  const key = await crypto.subtle.deriveKey({name:'PBKDF2', salt:b64(blob.s), iterations:blob.it, hash:'SHA-256'}, base, {name:'AES-GCM', length:256}, false, ['decrypt']);
+  let plain;
+  try { plain = await crypto.subtle.decrypt({name:'AES-GCM', iv:b64(blob.iv)}, key, b64(blob.ct)); } catch(e) { throw new Error('암호가 맞지 않습니다'); }
+  return JSON.parse(new TextDecoder().decode(plain));
+}
+const nmKey = s => String(s||'').replace(/\(.*?\)/g,'').replace(/의료법인|재단법인|사회복지법인|학교법인|\s/g,'');
+const bigram = s => { const o = new Set(); for (let i = 0; i < s.length - 1; i++) o.add(s.slice(i, i+2)); if (!o.size && s) o.add(s); return o; };
+function nameSim(a, b){ const A = bigram(nmKey(a)), B = bigram(nmKey(b)); let n = 0; A.forEach(x => { if (B.has(x)) n++; }); const u = A.size + B.size - n; return u ? n / u : 0; }
+let hotMap = null;   // hpid -> {name, mobile, work}
+function buildHotMap(){
+  hotMap = {};
+  if (!st.hot || !st.base) return;
+  for (const [name, rg, mobile, work, lat, lng] of st.hot) {
+    const sido = HOT_SIDO[rg]; let best = null;
+    for (const h of st.base.list) {
+      if (h.sido !== sido || h.lat == null) continue;
+      const d = km(lat, lng, h.lat, h.lng); if (d > 3) continue;
+      const s = nameSim(name, h.name), sc = s*2 - d/3;
+      if (!best || sc > best.sc) best = {sc, s, d, h};
+    }
+    if (best && (best.d < 0.3 || (best.s >= 0.25 && best.d < 3)) && !hotMap[best.h.hpid]) hotMap[best.h.hpid] = {name, mobile, work};
+  }
+}
+const hotOf = h => { if (!hotMap) buildHotMap(); return hotMap[h.hpid] || null; };
 
 /* ================= 판정 ================= */
 function regionList(all){ return (st.base?.list || []).filter(h => h.sido === st.sido && (all || !st.sgg || h.sgg === st.sgg)); }
@@ -384,19 +439,24 @@ function card(h, j){
   if (j.hvec != null) bedTxt = j.hvec > 0 ? `<span>응급실 가용 ${j.hvec}</span>` : `<span class="full">응급실 가용 ${j.hvec}${j.hvec<0?' (초과)':''}</span>`;
   const extra = b ? [num(b.hvoc)!=null?`<span>수술실 ${num(b.hvoc)}</span>`:'', num(b.hvicc)!=null?`<span>일반중환자 ${num(b.hvicc)}</span>`:'', num(b.hvncc)!=null&&num(b.hvncc)>0?`<span>신생중환자 ${num(b.hvncc)}</span>`:''].join('') : '';
   const eq = b ? `<div class="eq">${eqChip('CT',b.hvctayn)}${eqChip('MRI',b.hvmriayn)}${eqChip('조영촬영',b.hvangioayn)}${eqChip('인공호흡기',b.hvventiayn)}${eqChip('구급차',b.hvamyn)}</div>` : '';
-  const callBtn = h.tel3 ? `<a class="call" href="${telHref(h.tel3)}">${ICON.phone}응급실 ${esc(h.tel3)}</a>`
-                : h.tel1 ? `<a class="call" href="${telHref(h.tel1)}">${ICON.phone}대표 ${esc(h.tel1)}</a>` : `<a class="dis">${ICON.phone}등록 번호 없음</a>`;
+  const hot = hotOf(h);
+  const callA = (t, label, cls='call') => t ? `<a class="${cls}" href="${telHref(t)}">${ICON.phone}<span><small>${label}</small>${esc(t)}</span></a>` : '';
+  const erTel = h.tel3 || h.tel1, erLbl = h.tel3 ? '응급실' : '대표';
+  const calls = hot ? [callA(hot.mobile,'핫라인'), callA(hot.work,'핫라인 업무','call2'), hot.mobile && hot.work ? '' : callA(erTel, erLbl, 'call2')].filter(Boolean)
+                    : [callA(erTel, erLbl), callA(h.tel3 && h.tel1 !== h.tel3 ? h.tel1 : '', '대표', 'call2')].filter(Boolean);
+  if (!calls.length) calls.push(`<a class="dis">${ICON.phone}등록 번호 없음</a>`);
+  if (calls.length === 1) calls[0] = calls[0].replace('<a class="', '<a style="grid-column:1/-1" class="');
   const kakao = h.lat ? `https://map.kakao.com/link/to/${encodeURIComponent(h.name)},${h.lat},${h.lng}` : `https://map.kakao.com/?q=${encodeURIComponent(h.addr)}`;
   const naver = h.lat ? `nmap://route/car?dlat=${h.lat}&dlng=${h.lng}&dname=${encodeURIComponent(h.name)}&appname=${encodeURIComponent(location.origin)}` : `nmap://search?query=${encodeURIComponent(h.addr)}&appname=${encodeURIComponent(location.origin)}`;
   return `<article class="card s-${j.s}">
     <div class="ch"><div class="nm"><b>${esc(h.name)}</b>
-      <small>${upd?`병상 ${mdhm(upd)} 입력${stale?' · <span style="color:var(--warn);font-weight:700">1시간 이상 지남</span>':''}`:''}${d!=null?` · ${d.toFixed(1)}km`:''}</small></div>
+      <small>${[d!=null?`${d.toFixed(1)}km`:'', upd?`병상 ${mdhm(upd)} 입력${stale?' · <span style="color:var(--warn);font-weight:700">1시간 이상 지남</span>':''}`:''].filter(Boolean).join(' · ')}</small></div>
       ${j.s!=='all' ? `<span class="st ${j.s}">${stTxt}</span>` : ''}</div>
     <div class="beds">${bedTxt}${extra}</div>${eq}
     ${msgs ? `<div class="msgs">${msgs}</div>` : ''}${more}
-    <div class="addr">${esc(h.addr)}${h.tel3&&h.tel1&&h.tel1!==h.tel3?` · <span class="tel">대표 <a href="${telHref(h.tel1)}">${esc(h.tel1)}</a></span>`:''}</div>
-    <div class="act">${callBtn}<a href="${kakao}" target="_blank" rel="noopener">${ICON.nav}카카오맵 길안내</a></div>
-    <div class="act"><a href="${naver}">${ICON.nav}네이버지도 길안내</a><button data-copy="${esc(h.addr)}">주소 복사</button></div>
+    <div class="addr">${esc(h.addr)} <button class="cp" data-copy="${esc(h.addr)}">주소 복사</button>${hot && erTel ? `<br><span class="tel">${erLbl} <a href="${telHref(erTel)}">${esc(erTel)}</a></span>` : ''}</div>
+    <div class="act">${calls.slice(0,2).join('')}</div>
+    <div class="act"><a href="${kakao}" target="_blank" rel="noopener">${ICON.nav}카카오맵</a><a href="${naver}">${ICON.nav}네이버지도</a></div>
   </article>`;
 }
 function render(){
@@ -451,7 +511,8 @@ function pick(q, m){
 
 /* ================= 설정 ================= */
 function usageTxt(){ const u = LS.get('usage',null), today = new Date().toLocaleDateString('ko-KR'); return `오늘 이 기기에서 호출: ${u && u.d===today ? u.n : 0}회 (개발계정 하루 1,000회)`; }
-function openSet(){ $('inKey').value = st.key; $('keyMsg').textContent = st.key ? '저장된 키가 있습니다.' : ''; $('usage').textContent = usageTxt(); $('dlgSet').showModal(); }
+function hotTxt(){ return st.hot ? `핫라인 ${st.hot.length}곳이 열려 있습니다(이 기기에만 저장).` : '핫라인 연락처는 암호로 잠겨 있습니다.'; }
+function openSet(){ $('hotMsg').textContent = hotTxt(); $('inHot').value = ''; $('inKey').value = st.key; $('keyMsg').textContent = st.key ? '저장된 키가 있습니다.' : ''; $('usage').textContent = usageTxt(); $('dlgSet').showModal(); }
 
 /* ================= 이벤트 ================= */
 document.addEventListener('click', e => {
@@ -472,14 +533,38 @@ $('qClr').onclick = () => { $('q').value=''; st.q=''; st.mode=null; $('sugg').cl
 document.addEventListener('click', e => { if (!e.target.closest('.search,#sugg')) $('sugg').classList.remove('show'); }, true);
 $('sortBed').onclick = () => { st.sort='bed'; render(); };
 $('sortName').onclick = () => { st.sort='name'; render(); };
-$('sortDist').onclick = () => {
-  if (!navigator.geolocation) return toast('이 기기에서는 위치를 쓸 수 없습니다');
+function getPos(high){
+  return new Promise((ok, no) => navigator.geolocation.getCurrentPosition(ok, no,
+    high ? {enableHighAccuracy:true, timeout:10000, maximumAge:60000} : {enableHighAccuracy:false, timeout:20000, maximumAge:300000}));
+}
+function locHelp(why){ $('locWhy').textContent = why; $('dlgLoc').showModal(); }
+async function locate(){
+  if (!window.isSecureContext) return locHelp('https 주소에서만 위치를 쓸 수 있습니다.');
+  if (!navigator.geolocation) return locHelp('이 브라우저는 위치 기능을 지원하지 않습니다.');
   toast('현재 위치 확인 중…');
-  navigator.geolocation.getCurrentPosition(p => { st.pos=[p.coords.latitude,p.coords.longitude]; st.sort='dist'; render(); },
-    () => toast('위치 권한이 없어 거리순 정렬을 못 합니다'), {enableHighAccuracy:true, timeout:10000, maximumAge:60000});
-};
+  let p;
+  try { p = await getPos(true); }
+  catch(e) {
+    if (e.code === 1) return locHelp('이 앱의 위치 접근이 거부되어 있습니다. 아래 순서로 허용해 주세요.');
+    try { p = await getPos(false); }                     // 시간 초과·GPS 미수신이면 저정밀로 한 번 더
+    catch(e2) { return e2.code === 1 ? locHelp('이 앱의 위치 접근이 거부되어 있습니다. 아래 순서로 허용해 주세요.')
+                                       : toast(e2.code === 3 ? '위치 확인 시간이 초과됐습니다. 실외나 창가에서 다시 시도하세요.' : '현재 위치를 찾지 못했습니다.'); }
+  }
+  st.pos = [p.coords.latitude, p.coords.longitude]; st.sort = 'dist'; render();
+  toast(`위치 확인 (오차 약 ${Math.round(p.coords.accuracy)}m)`);
+}
+$('sortDist').onclick = locate;
+$('btnLocRetry').onclick = () => { $('dlgLoc').close(); locate(); };
+$('btnLocClose').onclick = () => $('dlgLoc').close();
 $('btnSet').onclick = openSet;
 $('btnClose').onclick = () => $('dlgSet').close();
+$('btnHot').onclick = async () => {
+  const pw = $('inHot').value; if (!pw) return;
+  $('hotMsg').textContent = '여는 중…';
+  try { st.hot = await unlockHot(pw); LS.set('hot', st.hot); hotMap = null; $('inHot').value = ''; $('hotMsg').textContent = hotTxt(); render(); }
+  catch(e) { $('hotMsg').textContent = e.message; }
+};
+$('btnHotOff').onclick = () => { st.hot = null; LS.set('hot', null); hotMap = null; $('hotMsg').textContent = hotTxt(); render(); };
 $('btnKeyTest').onclick = async () => {
   const k = $('inKey').value; if (!k.trim()) return;
   $('keyMsg').textContent = '확인 중…';
