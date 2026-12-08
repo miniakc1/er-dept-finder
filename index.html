@@ -74,7 +74,7 @@ main{padding:12px;max-width:760px;margin:0 auto}
 .tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:10px}
 .tabs button{border:2px solid var(--line);background:var(--card);border-radius:10px;padding:8px 4px;font-size:14px;line-height:1.25}
 .tabs button b{display:block;font-size:19px}
-.tabs button.cur{border-color:var(--navy);box-shadow:inset 0 0 0 1px var(--navy)}
+.tabs button.cur{background:var(--navy);border-color:var(--navy);color:#fff;font-weight:700}.tabs button.cur b{color:#fff}
 .tabs .ok b{color:var(--ok)}.tabs .no b{color:var(--no)}.tabs .na b{color:var(--gray)}
 .tools{display:flex;gap:6px;margin-bottom:10px}
 .tools button{flex:1;border:1px solid var(--line);background:var(--card);border-radius:10px;height:40px;font-size:14px}
@@ -589,11 +589,12 @@ function render(){
   let rows = regionList(false).map(h => ({h, j: judge(h)}));
   const cnt = {ok:0, no:0, warn:0, na:0, all:0}; rows.forEach(r => cnt[r.j.s]++);
   const where = (SHORT[st.sido] || st.sido) + (st.sgg ? ' ' + st.sgg : '');
-  $('title').textContent = st.mode ? `${where} · ${st.q}` : `${where} 응급의료기관 ${rows.length}곳`;
+  const TABN = {all:'전체', ok:'제한 없음', warn:'사전 확인', no: st.mode==='severe'?'수용 불가':'진료 제한'};
+  $('title').textContent = st.mode ? `${where} · ${st.q}` + (st.tab !== 'all' ? ` · ${TABN[st.tab]} ${cnt[st.tab]}곳` : '') : `${where} 응급의료기관 ${rows.length}곳`;
   if (st.mode) {
     $('tabs').hidden = false;
-    $('tabs').innerHTML = [['all','전체',rows.length,''],['ok','제한 없음',cnt.ok,'ok'],['warn','사전 확인',cnt.warn,'na'],['no', st.mode==='severe'?'수용 불가':'진료 제한',cnt.no,'no']]
-      .map(([k,l,n,c]) => `<button data-tab="${k}" class="${c} ${st.tab===k?'cur':''}"><b>${n}</b>${l}</button>`).join('');
+    $('tabs').innerHTML = [['all',rows.length,''],['ok',cnt.ok,'ok'],['warn',cnt.warn,'na'],['no',cnt.no,'no']]
+      .map(([k,n,c]) => `<button type="button" data-tab="${k}" aria-pressed="${st.tab===k}" class="${c} ${st.tab===k?'cur':''}"><b>${n}</b>${TABN[k]}</button>`).join('');
     if (st.tab !== 'all') rows = rows.filter(r => r.j.s === st.tab);
   } else $('tabs').hidden = true;
   const order = {ok:0, warn:1, no:2, all:0};
@@ -605,6 +606,11 @@ function render(){
   $('list').innerHTML = (st.err ? `<div class="err">${esc(st.err)}</div>` : '') +
     (rows.length ? rows.map(r => card(r.h, r.j)).join('') : '<div class="empty">조건에 맞는 응급의료기관이 없습니다.</div>');
   renderSorts();
+}
+// 판정 탭을 바꾸면 제목·탭·목록 첫 카드가 보이도록 올린다 (고정 머리글 높이만큼 띄움)
+function showTabs(){
+  const y = $('title').getBoundingClientRect().top + scrollY - document.querySelector('header').offsetHeight - 8;
+  scrollTo({top: Math.max(0, y), behavior: 'smooth'});
 }
 function renderSorts(){
   document.querySelectorAll('#sorts button').forEach(b => b.classList.toggle('cur', b.dataset.sort === 'dist' ? st.sort === 'dist' : st.sort === 'bed' && st.bedKey === b.dataset.sort));
@@ -742,7 +748,7 @@ document.addEventListener('click', e => {
   if (t.dataset.mf !== undefined) { st.mf = t.dataset.mf; return renderMsgs(); }
   if (t.dataset.q) pick(t.dataset.q, t.dataset.m);
   else if (t.dataset.f) { const [c,s] = t.dataset.f.split('|'); st.sido = c; st.sgg = s; LS.set('sido',c); LS.set('sgg',s); load(); }
-  else if (t.dataset.tab) { st.tab = t.dataset.tab; render(); }
+  else if (t.dataset.tab) { st.tab = t.dataset.tab; render(); showTabs(); }
   else if (t.dataset.copy) navigator.clipboard?.writeText(t.dataset.copy).then(()=>toast('주소를 복사했습니다'), ()=>toast(t.dataset.copy));
 });
 $('selSido').onchange = e => { st.sido = e.target.value; st.sgg = ''; LS.set('sido',st.sido); LS.set('sgg',''); load(); };
