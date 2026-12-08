@@ -57,6 +57,8 @@ main{padding:12px;max-width:760px;margin:0 auto}
 .tabs .ok b{color:var(--ok)}.tabs .no b{color:var(--no)}.tabs .na b{color:var(--gray)}
 .tools{display:flex;gap:6px;margin-bottom:10px}
 .tools button{flex:1;border:1px solid var(--line);background:var(--card);border-radius:10px;height:40px;font-size:14px}
+.tools select{flex:1.2;border:1px solid var(--line);background:var(--card);border-radius:10px;height:40px;font-size:14px;padding:0 6px}
+.tools select.cur{background:var(--navy);color:#fff;border-color:var(--navy)}
 .tools button.cur{background:var(--navy);color:#fff;border-color:var(--navy)}
 .card{background:var(--card);border-radius:14px;border:1px solid var(--line);margin-bottom:10px;overflow:hidden;border-left:6px solid var(--gray)}
 .card.s-ok{border-left-color:var(--ok)}.card.s-no{border-left-color:var(--no)}.card.s-warn{border-left-color:#e59a1d}.card.s-na{opacity:.75}
@@ -67,6 +69,14 @@ main{padding:12px;max-width:760px;margin:0 auto}
 .badge{display:inline-block;font-size:12px;border-radius:6px;padding:1px 6px;background:var(--graybg);color:var(--sub);margin-right:4px;white-space:nowrap}
 .st{font-size:13px;font-weight:700;border-radius:8px;padding:4px 8px;white-space:nowrap}
 .st.ok{background:var(--okbg);color:var(--ok)}.st.no{background:var(--nobg);color:var(--no)}.st.warn{background:var(--warnbg);color:var(--warn)}.st.na{background:var(--graybg);color:var(--gray)}
+.bgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:6px;padding:0 12px 8px}
+.bc{border-radius:10px;padding:5px 8px;background:var(--graybg);line-height:1.2}
+.bc small{display:block;font-size:11.5px;color:var(--sub);font-weight:600}
+.bc b{font-size:19px}.bc i{font-style:normal;font-size:12px;color:var(--sub);margin-left:2px}
+.bc.ok{background:var(--okbg)}.bc.ok b{color:var(--ok)}
+.bc.low{background:var(--warnbg)}.bc.low b{color:var(--warn)}
+.bc.no{background:var(--nobg)}.bc.no b{color:var(--no)}
+.bc.none b{color:var(--gray);font-size:15px}
 .beds{display:flex;gap:6px;padding:0 12px 8px;flex-wrap:wrap;font-size:13px}
 .beds span{background:var(--graybg);border-radius:6px;padding:2px 7px;white-space:nowrap}
 .beds .full{background:var(--nobg);color:var(--no);font-weight:700}
@@ -91,6 +101,16 @@ details.more summary{color:var(--sub);cursor:pointer;padding:4px 0}
 .addr{padding:0 12px 8px;font-size:13px;color:var(--sub)}
 .addr .tel{white-space:nowrap}
 .gate{text-align:center;padding:28px 12px}.gate button{margin-top:12px;height:46px;padding:0 20px;border:0;border-radius:10px;background:var(--orange);color:#fff;font-weight:700}
+.views{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px;margin-bottom:12px}
+.views button{border:0;background:transparent;border-radius:9px;min-height:42px;font-size:14px;font-weight:600;color:var(--sub);line-height:1.2;padding:4px}
+.views button.cur{background:var(--navy);color:#fff}
+.views button b{display:inline-block;min-width:18px;margin-left:3px;border-radius:9px;background:var(--orange);color:#fff;font-size:11px;padding:0 5px}
+.mchips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.mchips button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:5px 11px;font-size:13px}
+.mchips button.cur{background:var(--navy);color:#fff;border-color:var(--navy)}
+.mh{display:flex;align-items:center;gap:8px;padding:10px 12px 6px}.mh b{flex:1;font-size:16px}
+.mh a{font-size:13px;font-weight:700;color:var(--no);text-decoration:none;white-space:nowrap;border:1px solid currentColor;border-radius:8px;padding:3px 8px}
+.msg small{color:var(--sub)}
 .empty,.err{text-align:center;color:var(--sub);padding:30px 10px}
 .err{color:var(--no)}
 .note{font-size:12.5px;color:var(--sub);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:14px 0}
@@ -127,6 +147,12 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 </header>
 
 <main>
+  <div class="views" id="views">
+    <button data-view="list" class="cur">병원 판정</button>
+    <button data-view="er">응급실 메시지</button>
+    <button data-view="sv">중증질환 메시지</button>
+  </div>
+  <div id="pList">
   <div class="search">
     <input id="q" type="text" inputmode="search" placeholder="진료과 또는 중증질환 검색 (예: 정형외과, 분만)" autocomplete="off" enterkeyhint="search">
     <button class="clr" id="qClr" aria-label="검색어 지우기">×</button>
@@ -140,15 +166,22 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
   </div>
   <div class="tabs" id="tabs" hidden></div>
   <div class="tools">
-    <button id="sortBed" class="cur">병상순</button>
+    <select id="sortBedType" aria-label="병상순 기준"><option value="hvec">일반 병상순</option><option value="hv28">소아 병상순</option><option value="hv29">음압격리순</option><option value="hv30">일반격리순</option></select>
     <button id="sortDist">내 위치순</button>
     <button id="sortName">이름순</button>
   </div>
   <div id="list"><div class="empty"><span class="spin"></span> 불러오는 중…</div></div>
+  </div>
+  <div id="pMsg" hidden>
+    <div class="bar"><div class="t" id="mTitle"></div><div class="meta" id="mMeta"></div></div>
+    <div class="mchips" id="mChips"></div>
+    <div class="search"><input id="mq" type="text" inputmode="search" placeholder="병원명·내용으로 찾기" autocomplete="off"></div>
+    <div id="mList"></div>
+  </div>
 
   <div class="note">
     자료: 공공데이터포털 <b>국립중앙의료원_전국 응급의료기관 정보 조회 서비스</b> (기본정보·실시간 가용병상·응급실 및 중증질환 메시지)<br>
-    ‘제한 메시지 없음’은 진료 가능을 보장하지 않습니다. 이송 전 반드시 전화로 수용 여부를 확인하세요.
+    판정은 응급실에 등록된 진료 제한 메시지만으로 합니다. 병원에 진료과가 있어도 응급실에서 진료하지 못할 수 있고, ‘제한 메시지 없음’도 수용을 보장하지 않습니다. 이송 전 반드시 전화로 확인하세요.
   </div>
 </main>
 
@@ -210,18 +243,22 @@ const OP = {
   msgs: '/getEmrrmSrsillDissMsgInqire'          // 응급실 및 중증질환 메시지: trtPrtCodMag(진료과), symBlkMsg
 };
 const WEEK = 7*24*3600*1000;
-const QUICK = ['소아청소년과','산부인과','정형외과','신경외과','안과','이비인후과','비뇨의학과','정신건강의학과','성형외과','심장혈관흉부외과'];
+// [표시명, 가용 필드, 기준 필드]  분만실은 가용 필드가 Y/N
+const BEDS = [['응급실 일반','hvec','hvs01'],['응급실 소아','hv28','hvs02'],['분만실','hv42','hvs26'],['음압격리','hv29','hvs03'],['일반격리','hv30','hvs04']];
+const QUICK = ['소아청소년과','산부인과','정형외과','신경외과','외과','흉부외과','안과','이비인후과','비뇨의학과','정신건강의학과','성형외과','신경과'];
+// 응급실 메시지의 진료과(trtPrtCodMag) 분류
+const ER_DEPTS = ['소아청소년과','산부인과','정형외과','신경외과','외과','흉부외과','외상외과','성형외과','안과','이비인후과','비뇨의학과','신경과','정신건강의학과','치과','피부과',
+  '소화기내과','순환기내과','호흡기내과','신장내과','내분비내과','감염내과','혈액·종양내과','류마티스내과','영상의학과','마취통증의학과','재활의학과','가정의학과'];
 const SEVERE = ['심근경색의 재관류중재술','뇌경색의 재관류중재술','뇌출혈수술(거미막하 출혈)','뇌출혈수술(거미막하 출혈 외)','대동맥응급(흉부)','대동맥응급(복부)',
   '담낭담관질환(담낭질환)','담낭담관질환(담도포함질환)','복부응급수술(비외상)','장중첩/폐색(유아)','위장관 응급내시경(성인)','위장관 응급내시경(영유아)',
   '기관지 응급내시경(성인)','기관지 응급내시경(영유아)','저체중출생아','산부인과 응급(분만)','산부인과 응급(산과수술)','산부인과 응급(부인과수술)','중증화상',
   '사지접합의 수술(수족지접합)','사지접합의 수술(수족지접합 외)','응급투석(HD)','응급투석(CRRT)','정신과적 응급입원','안과적 응급 수술','영상의학 혈관중재(성인)','영상의학 혈관중재(영유아)'];
 // 진료과목(dgidIdName)과 메시지 진료과(trtPrtCodMag) 표기 차이 보정
 const ALIAS = {'심장혈관흉부외과':['심장혈관흉부외과','흉부외과'],'흉부외과':['심장혈관흉부외과','흉부외과'],'비뇨의학과':['비뇨의학과','비뇨기과'],
-  '정신건강의학과':['정신건강의학과','정신과'],'소아청소년과':['소아청소년과','소아과'],'구강악안면외과':['구강악안면외과','구강안면외과','치과'],
-  '구강안면외과':['구강안면외과','구강악안면외과','치과'],'치과':['치과','구강안면외과','구강악안면외과','치과보존과','치과보철과','소아치과','구강내과','통합치의학과']};
+  '정신건강의학과':['정신건강의학과','정신과'],'소아청소년과':['소아청소년과','소아과']};
 // '응급실'·'기타 진료과' 메시지 본문에서 찾는 단어 (사전 확인 표시)
 const WORDS = {'소아청소년과':['소아','신생아','영유아','유아'],'산부인과':['산부인과','산과','부인과','분만','임산부'],'안과':['안과'],'이비인후과':['이비인후과'],
-  '비뇨의학과':['비뇨'],'정신건강의학과':['정신과','정신건강'],'성형외과':['성형외과'],'정형외과':['정형외과'],'신경외과':['신경외과'],'심장혈관흉부외과':['흉부외과'],
+  '비뇨의학과':['비뇨'],'정신건강의학과':['정신과','정신건강'],'성형외과':['성형외과'],'정형외과':['정형외과'],'신경외과':['신경외과'],'흉부외과':['흉부외과'],
   '신경과':['신경과'],'치과':['치과'],'피부과':['피부과'],'외과':['외과 '],'내과':['내과','내시경']};
 const SHORT = {'서울특별시':'서울','부산광역시':'부산','대구광역시':'대구','인천광역시':'인천','전남광주통합특별시':'전남광주','광주광역시':'광주','전라남도':'전남','대전광역시':'대전',
   '울산광역시':'울산','세종특별자치시':'세종','경기도':'경기','강원특별자치도':'강원','충청북도':'충북','충청남도':'충남','전북특별자치도':'전북','경상북도':'경북','경상남도':'경남','제주특별자치도':'제주'};
@@ -237,7 +274,7 @@ const st = {
   stage1: LS.get('stage1',{}),          // 시도별 STAGE1 단독 호출 가능 여부
   hot: LS.get('hot', null),            // 복호화한 핫라인 [[이름,지역,휴대폰,업무,위도,경도],...] (이 기기에만 저장)
   beds: {}, msgs: [], at: null, loading: false, err: '',
-  q: '', mode: null, tab: 'all', sort: 'bed', pos: null
+  q: '', mode: null, tab: 'all', sort: 'bed', pos: null, view: 'list', mf: '', bedKey: LS.get('bedKey','hvec')
 };
 
 /* ================= 도구 ================= */
@@ -379,7 +416,6 @@ const hotOf = h => { if (!hotMap) buildHotMap(); return hotMap[h.hpid] || null; 
 /* ================= 판정 ================= */
 function regionList(all){ return (st.base?.list || []).filter(h => h.sido === st.sido && (all || !st.sgg || h.sgg === st.sgg)); }
 const cands = d => ALIAS[d] || [d];
-function deptOpen(h, d){ if (!h.dgid.length) return null; const c = cands(d); return h.dgid.some(n => c.includes(n)); }
 function judge(h){
   const ms = st.msgs.filter(m => m.hpid === h.hpid);
   const bed = st.beds[h.hpid] || null;
@@ -394,9 +430,7 @@ function judge(h){
     const c = cands(st.q), w = WORDS[st.q] || [];
     res.hit = ms.filter(m => c.includes(m.dept));
     res.warn = ms.filter(m => !c.includes(m.dept) && w.some(x => m.text.includes(x)));
-    res.open = deptOpen(h, st.q);
     res.s = res.hit.length ? 'no' : res.warn.length ? 'warn' : 'ok';
-    if (res.open === false && !res.hit.length) res.s = 'na';
   }
   if (res.s === 'ok' && hvec != null && hvec <= 0) { res.s = 'warn'; res.full = true; }
   return res;
@@ -431,12 +465,25 @@ function renderGate(){
   $('list').innerHTML = `<div class="gate">공공데이터포털에서 승인받은 인증키를 넣으면<br>지역 응급실 정보를 불러옵니다.<br><button id="gateBtn">인증키 넣기</button></div>`;
   $('gateBtn').onclick = openSet;
 }
+function bedCells(b){
+  const out = [];
+  for (const [nm, av, tot] of BEDS) {
+    const t = num(b[tot]), raw = (b[av] ?? '').trim();
+    if (!raw && !t) continue;
+    if (av === 'hv42') { const ok = /^Y/.test(raw), no = /^N/.test(raw);
+      out.push(`<div class="bc ${ok ? 'ok' : no ? 'no' : 'none'}"><small>${nm}</small><b>${ok ? '가능' : no ? '불가' : '-'}</b>${t ? `<i>/${t}</i>` : ''}</div>`); continue; }
+    const a = num(raw);
+    const cls = a == null ? 'none' : a <= 0 ? 'no' : (t && a / t <= 0.2) ? 'low' : 'ok';
+    out.push(`<div class="bc ${cls}"><small>${nm}</small><b>${a == null ? '-' : a < 0 ? `대기 ${-a}` : a}</b>${t != null ? `<i>/${t}</i>` : ''}</div>`);
+  }
+  return out.join('') || '<div class="bc none">병상 정보 없음</div>';
+}
 function eqChip(label, v){ if (!v) return ''; const y = /^Y/.test(v), n = /^N/.test(v); return `<span class="${y?'y':n?'n':''}">${label}</span>`; }
 function card(h, j){
   const d = st.pos && h.lat ? km(st.pos[0], st.pos[1], h.lat, h.lng) : null;
   const b = j.bed, upd = b ? parseDtm(b.hvidate) : null, stale = upd && (Date.now() - upd) > 3600e3;
   const stTxt = j.full && !j.hit.length && !j.warn.length ? '응급실 병상 없음' :
-    ({ok: st.mode==='severe' ? '불가 메시지 없음' : (j.open ? '제한 없음 · 개설' : '제한 메시지 없음'), no: st.mode==='severe' ? '수용 불가' : '진료 제한', warn: '사전 확인', na: '진료과 미개설'})[j.s];
+    ({ok: st.mode==='severe' ? '불가 메시지 없음' : '제한 메시지 없음', no: st.mode==='severe' ? '수용 불가' : '응급실 진료 제한', warn: '사전 확인'})[j.s];
   const mline = (m, cls) => `<div class="msg ${cls}"><i>${esc(m.typ==='중증' ? m.kind : (m.dept||m.kind||'메시지'))}</i>${esc(m.text)}${m.end?` <small>(~${mdhm(m.end)})</small>`:''}</div>`;
   const shown = new Set([...j.hit, ...j.warn]);
   const erWide = j.ms.filter(m => !shown.has(m) && (m.dept === '응급실'));
@@ -444,9 +491,7 @@ function card(h, j){
   const msgs = j.hit.map(m => mline(m,'no')).join('') + j.warn.map(m => mline(m,'warn')).join('') + (st.mode ? '' : erWide.map(m => mline(m,'warn')).join(''));
   const restAll = st.mode ? erWide.concat(rest) : rest;
   const more = restAll.length ? `<details class="more"><summary>다른 메시지 ${restAll.length}건</summary>${restAll.map(m => mline(m,'info')).join('')}</details>` : '';
-  let bedTxt = '<span>응급실 병상 정보 없음</span>';
-  if (j.hvec != null) bedTxt = j.hvec > 0 ? `<span>응급실 가용 ${j.hvec}</span>` : `<span class="full">응급실 가용 ${j.hvec}${j.hvec<0?' (초과)':''}</span>`;
-  const extra = b ? [num(b.hvoc)!=null?`<span>수술실 ${num(b.hvoc)}</span>`:'', num(b.hvicc)!=null?`<span>일반중환자 ${num(b.hvicc)}</span>`:'', num(b.hvncc)!=null&&num(b.hvncc)>0?`<span>신생중환자 ${num(b.hvncc)}</span>`:''].join('') : '';
+  const bedTxt = b ? bedCells(b) : '<div class="bc none">병상 정보 없음</div>';
   const eq = b ? `<div class="eq">${eqChip('CT',b.hvctayn)}${eqChip('MRI',b.hvmriayn)}${eqChip('조영촬영',b.hvangioayn)}${eqChip('인공호흡기',b.hvventiayn)}${eqChip('구급차',b.hvamyn)}</div>` : '';
   const hot = hotOf(h);
   const callA = (t, label, cls='call') => t ? `<a class="${cls}" href="${telHref(t)}">${ICON.phone}<span><small>${label}</small>${esc(t)}</span></a>` : '';
@@ -461,7 +506,7 @@ function card(h, j){
     <div class="ch"><div class="nm"><b>${esc(h.name)}</b>
       <small>${[d!=null?`${d.toFixed(1)}km`:'', upd?`병상 ${mdhm(upd)} 입력${stale?' · <span style="color:var(--warn);font-weight:700">1시간 이상 지남</span>':''}`:''].filter(Boolean).join(' · ')}</small></div>
       ${j.s!=='all' ? `<span class="st ${j.s}">${stTxt}</span>` : ''}</div>
-    <div class="beds">${bedTxt}${extra}</div>${eq}
+    <div class="bgrid">${bedTxt}</div>${eq}
     ${msgs ? `<div class="msgs">${msgs}</div>` : ''}${more}
     <div class="addr">${esc(h.addr)} <button class="cp" data-copy="${esc(h.addr)}">주소 복사</button>${hot && erTel ? `<br><span class="tel">${erLbl} <a href="${telHref(erTel)}">${esc(erTel)}</a></span>` : ''}</div>
     <div class="act">${calls.slice(0,2).join('')}</div>
@@ -471,6 +516,8 @@ function card(h, j){
 function render(){
   renderMeta(); renderFavs(); renderQuick();
   if (!st.key) return renderGate();
+  renderViews();
+  if (st.view !== 'list') { if (st.base) renderMsgs(); return; }
   if (!st.base) { if (st.err) $('list').innerHTML = `<div class="err">불러오지 못했습니다.<br><small>${esc(st.err)}</small></div>`; return; }
   let rows = regionList(false).map(h => ({h, j: judge(h)}));
   const cnt = {ok:0, no:0, warn:0, na:0, all:0}; rows.forEach(r => cnt[r.j.s]++);
@@ -478,29 +525,66 @@ function render(){
   $('title').textContent = st.mode ? `${where} · ${st.q}` : `${where} 응급의료기관 ${rows.length}곳`;
   if (st.mode) {
     $('tabs').hidden = false;
-    $('tabs').innerHTML = [['all','전체',rows.length,''],['ok','가능',cnt.ok+cnt.warn,'ok'],['no','제한',cnt.no,'no'],['na', st.mode==='dept'?'미개설':'-', cnt.na,'na']]
+    $('tabs').innerHTML = [['all','전체',rows.length,''],['ok','제한 없음',cnt.ok,'ok'],['warn','사전 확인',cnt.warn,'na'],['no', st.mode==='severe'?'수용 불가':'진료 제한',cnt.no,'no']]
       .map(([k,l,n,c]) => `<button data-tab="${k}" class="${c} ${st.tab===k?'cur':''}"><b>${n}</b>${l}</button>`).join('');
-    if (st.tab === 'ok') rows = rows.filter(r => r.j.s === 'ok' || r.j.s === 'warn');
-    else if (st.tab === 'no') rows = rows.filter(r => r.j.s === 'no');
-    else if (st.tab === 'na') rows = rows.filter(r => r.j.s === 'na');
+    if (st.tab !== 'all') rows = rows.filter(r => r.j.s === st.tab);
   } else $('tabs').hidden = true;
-  const order = {ok:0, warn:1, no:2, na:3, all:0};
+  const order = {ok:0, warn:1, no:2, all:0};
   rows.sort((a,b) => {
     if (st.mode && order[a.j.s] !== order[b.j.s]) return order[a.j.s] - order[b.j.s];
     if (st.sort === 'dist' && st.pos) return km(st.pos[0],st.pos[1],a.h.lat||0,a.h.lng||0) - km(st.pos[0],st.pos[1],b.h.lat||0,b.h.lng||0);
     if (st.sort === 'name') return a.h.name.localeCompare(b.h.name,'ko');
-    return (b.j.hvec ?? -999) - (a.j.hvec ?? -999);
+    const bv = x => { const v = x.j.bed ? num(x.j.bed[st.bedKey]) : null; return v == null ? -999 : v; };
+    return bv(b) - bv(a);
   });
   $('list').innerHTML = (st.err ? `<div class="err">${esc(st.err)}</div>` : '') +
     (rows.length ? rows.map(r => card(r.h, r.j)).join('') : '<div class="empty">조건에 맞는 응급의료기관이 없습니다.</div>');
-  ['sortBed','sortDist','sortName'].forEach(id => $(id).classList.toggle('cur', {sortBed:'bed',sortDist:'dist',sortName:'name'}[id] === st.sort));
+  $('sortBedType').classList.toggle('cur', st.sort === 'bed'); $('sortBedType').value = st.bedKey;
+  ['sortDist','sortName'].forEach(id => $(id).classList.toggle('cur', {sortDist:'dist',sortName:'name'}[id] === st.sort));
+}
+
+/* ================= 메시지 화면 ================= */
+function setView(v){
+  st.view = v; LS.set('view', v); st.mf = ''; $('mq').value = '';
+  document.querySelectorAll('#views button').forEach(b => b.classList.toggle('cur', b.dataset.view === v));
+  $('pList').hidden = v !== 'list'; $('pMsg').hidden = v === 'list';
+  render();
+}
+function renderViews(){
+  const hs = new Set(regionList(false).map(h => h.hpid));
+  const n = t => st.msgs.filter(m => m.typ === t && hs.has(m.hpid)).length;
+  const lab = {list:'병원 판정', er:'응급실 메시지', sv:'중증질환 메시지'};
+  document.querySelectorAll('#views button').forEach(b => { const k = b.dataset.view, c = k === 'er' ? n('응급') : k === 'sv' ? n('중증') : 0;
+    b.innerHTML = esc(lab[k]) + (c ? `<b>${c}</b>` : ''); });
+}
+function renderMsgs(){
+  const typ = st.view === 'er' ? '응급' : '중증';
+  const hmap = {}; regionList(false).forEach(h => hmap[h.hpid] = h);
+  let ms = st.msgs.filter(m => m.typ === typ && hmap[m.hpid]);
+  const key = m => typ === '응급' ? (m.dept || '기타') : (m.kind || '기타');
+  const cnt = {}; ms.forEach(m => cnt[key(m)] = (cnt[key(m)] || 0) + 1);
+  const where = (SHORT[st.sido] || st.sido) + (st.sgg ? ' ' + st.sgg : '');
+  $('mTitle').textContent = `${where} ${typ === '응급' ? '응급실' : '중증응급질환'} 메시지 ${ms.length}건`;
+  $('mMeta').innerHTML = st.loading ? '<span class="spin"></span>' : (st.at ? `${hm(st.at)} 조회` : '');
+  $('mChips').innerHTML = `<button data-mf="" class="${st.mf ? '' : 'cur'}">전체 ${ms.length}</button>` +
+    Object.entries(cnt).sort((a,b) => b[1]-a[1]).map(([k,c]) => `<button data-mf="${esc(k)}" class="${st.mf===k?'cur':''}">${esc(k)} ${c}</button>`).join('');
+  if (st.mf) ms = ms.filter(m => key(m) === st.mf);
+  const q = $('mq').value.trim();
+  if (q) ms = ms.filter(m => (hmap[m.hpid].name + ' ' + m.text + ' ' + key(m)).includes(q));
+  const by = {}; ms.forEach(m => (by[m.hpid] = by[m.hpid] || []).push(m));
+  const ids = Object.keys(by).sort((a,b) => by[b].length - by[a].length || hmap[a].name.localeCompare(hmap[b].name,'ko'));
+  if (!ids.length) { $('mList').innerHTML = `<div class="empty">${st.msgs.length || st.at ? '해당하는 메시지가 없습니다.' : '불러오는 중…'}</div>`; return; }
+  const period = m => m.start || m.end ? ` <small>${m.start ? mdhm(m.start) : ''} ~ ${m.end ? mdhm(m.end) : ''}</small>` : '';
+  $('mList').innerHTML = ids.map(id => { const h = hmap[id], hot = hotOf(h), tel = (hot && hot.mobile) || h.tel3 || h.tel1;
+    return `<article class="card s-no"><div class="mh"><b>${esc(h.name)}</b>${tel ? `<a href="${telHref(tel)}">${hot && hot.mobile ? '핫라인' : '전화'}</a>` : ''}</div>
+      <div class="msgs">${by[id].map(m => `<div class="msg ${typ === '중증' ? 'no' : (m.dept === '응급실' ? 'warn' : 'no')}"><i>${esc(key(m))}</i>${esc(m.text)}${period(m)}</div>`).join('')}</div></article>`; }).join('');
 }
 
 /* ================= 검색 ================= */
 function deptNames(){
-  const c = {}; (st.base?.list || []).forEach(h => h.dgid.forEach(n => c[n] = (c[n]||0) + 1));
+  const c = {}; ER_DEPTS.forEach(n => c[n] = 0);
   st.msgs.forEach(m => { if (m.dept && m.dept !== '응급실' && m.dept !== '기타 진료과') c[m.dept] = (c[m.dept]||0) + 1; });
-  return Object.keys(c).sort((a,b) => c[b]-c[a]);
+  return Object.keys(c).sort((a,b) => c[b]-c[a] || ER_DEPTS.indexOf(a) - ER_DEPTS.indexOf(b));
 }
 function severeNames(){ return [...new Set(SEVERE.concat(st.msgs.filter(m => m.typ === '중증' && m.kind).map(m => m.kind)))]; }
 function suggest(){
@@ -525,8 +609,10 @@ function openSet(){ $('hotMsg').textContent = hotTxt(); $('inHot').value = ''; $
 
 /* ================= 이벤트 ================= */
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-q],[data-f],[data-tab],[data-copy]');
+  const t = e.target.closest('[data-q],[data-f],[data-tab],[data-copy],[data-view],[data-mf]');
   if (!t) return;
+  if (t.dataset.view) return setView(t.dataset.view);
+  if (t.dataset.mf !== undefined) { st.mf = t.dataset.mf; return renderMsgs(); }
   if (t.dataset.q) pick(t.dataset.q, t.dataset.m);
   else if (t.dataset.f) { const [c,s] = t.dataset.f.split('|'); st.sido = c; st.sgg = s; LS.set('sido',c); LS.set('sgg',s); load(); }
   else if (t.dataset.tab) { st.tab = t.dataset.tab; render(); }
@@ -537,10 +623,12 @@ $('selSgg').onchange = e => { st.sgg = e.target.value; LS.set('sgg',st.sgg); loa
 $('btnStar').onclick = () => { const k = favKey(); st.favs = st.favs.includes(k) ? st.favs.filter(x=>x!==k) : st.favs.concat(k); LS.set('favs',st.favs); toast(st.favs.includes(k)?'즐겨찾기에 추가했습니다':'즐겨찾기에서 뺐습니다'); renderFavs(); };
 $('btnRefresh').onclick = () => load();
 $('q').oninput = suggest; $('q').onfocus = suggest;
+$('mq').oninput = () => renderMsgs();
 $('q').onkeydown = e => { if (e.key === 'Enter') { const b = $('sugg').querySelector('button'); if (b) pick(b.dataset.q, b.dataset.m); } };
 $('qClr').onclick = () => { $('q').value=''; st.q=''; st.mode=null; $('sugg').classList.remove('show'); render(); };
 document.addEventListener('click', e => { if (!e.target.closest('.search,#sugg')) $('sugg').classList.remove('show'); }, true);
-$('sortBed').onclick = () => { st.sort='bed'; render(); };
+$('sortBedType').onchange = e => { st.bedKey = e.target.value; LS.set('bedKey', st.bedKey); st.sort = 'bed'; render(); };
+$('sortBedType').onclick = () => { if (st.sort !== 'bed') { st.sort = 'bed'; render(); } };
 $('sortName').onclick = () => { st.sort='name'; render(); };
 function getPos(high){
   return new Promise((ok, no) => navigator.geolocation.getCurrentPosition(ok, no,
