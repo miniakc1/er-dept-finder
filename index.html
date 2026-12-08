@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f2a4a">
+<title>응급실 진료과 찾기</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+/* 소방 남색 + 신호 주황. 상태색: 가능(초록) / 제한(빨강) / 확인필요(호박) / 미개설(회색) */
+:root{
+  --navy:#0f2a4a;--navy2:#173a63;--orange:#f26b1d;--bg:#f3f5f8;--card:#fff;--ink:#14202e;--sub:#5b6878;--line:#dde3ea;
+  --ok:#14803c;--okbg:#e6f4ea;--no:#c62828;--nobg:#fdecea;--warn:#a15c00;--warnbg:#fff4e0;--gray:#6b7280;--graybg:#eef0f3;
+}
+@media (prefers-color-scheme:dark){:root{--bg:#0b1522;--card:#13202f;--ink:#e8eef5;--sub:#9aa8b8;--line:#253447;--okbg:#0f2e1b;--nobg:#3a1414;--warnbg:#3a2a0d;--graybg:#1c2938;--ok:#4ade80;--no:#f87171;--warn:#fbbf24;--gray:#9ca3af}}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;padding-bottom:env(safe-area-inset-bottom)}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+header{background:var(--navy);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 14px 12px;position:sticky;top:0;z-index:5;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.hrow{display:flex;align-items:center;gap:8px}
+h1{font-size:18px;margin:0;flex:1;letter-spacing:-.3px}
+h1 b{color:var(--orange)}
+.ibtn{background:transparent;border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:10px;min-width:44px;height:40px;padding:0 10px;font-size:14px}
+.ibtn:active{background:rgba(255,255,255,.12)}
+.sel{display:flex;gap:6px;margin-top:10px}
+.sel select{flex:1;height:42px;border-radius:10px;border:0;padding:0 8px;background:#fff;color:#14202e}
+.star{width:44px;height:42px;border-radius:10px;border:0;background:var(--navy2);color:#fff;font-size:20px}
+.star.on{background:var(--orange)}
+.favs{display:flex;gap:6px;overflow-x:auto;margin-top:8px;scrollbar-width:none}
+.favs::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1px solid rgba(255,255,255,.4);background:transparent;color:#fff;border-radius:999px;padding:5px 12px;font-size:14px;white-space:nowrap}
+.chip.cur{background:#fff;color:var(--navy);border-color:#fff;font-weight:700}
+main{padding:12px;max-width:760px;margin:0 auto}
+.search{position:relative}
+.search input{width:100%;height:48px;border-radius:12px;border:2px solid var(--line);background:var(--card);padding:0 44px 0 14px;font-size:16px}
+.search input:focus{outline:none;border-color:var(--orange)}
+.search .clr{position:absolute;right:4px;top:4px;width:40px;height:40px;border:0;background:transparent;color:var(--sub);font-size:20px}
+.sugg{background:var(--card);border:1px solid var(--line);border-radius:12px;margin-top:6px;max-height:300px;overflow:auto;display:none}
+.sugg.show{display:block}
+.sugg button{display:flex;justify-content:space-between;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:transparent;padding:11px 14px}
+.sugg button small{color:var(--sub)}
+.quick{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.quick button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 12px;font-size:14px}
+.quick button.cur{background:var(--navy);color:#fff;border-color:var(--navy)}
+.quick .lbl{width:100%;font-size:13px;color:var(--sub);margin-top:4px}
+.bar{display:flex;align-items:center;gap:8px;margin:14px 0 8px;flex-wrap:wrap}
+.bar .t{font-weight:700;font-size:17px;flex:1}
+.bar .meta{font-size:13px;color:var(--sub)}
+.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:10px}
+.tabs button{border:2px solid var(--line);background:var(--card);border-radius:10px;padding:8px 4px;font-size:14px;line-height:1.25}
+.tabs button b{display:block;font-size:19px}
+.tabs button.cur{border-color:var(--navy);box-shadow:inset 0 0 0 1px var(--navy)}
+.tabs .ok b{color:var(--ok)}.tabs .no b{color:var(--no)}.tabs .na b{color:var(--gray)}
+.tools{display:flex;gap:6px;margin-bottom:10px}
+.tools button{flex:1;border:1px solid var(--line);background:var(--card);border-radius:10px;height:40px;font-size:14px}
+.tools button.cur{background:var(--navy);color:#fff;border-color:var(--navy)}
+.card{background:var(--card);border-radius:14px;border:1px solid var(--line);margin-bottom:10px;overflow:hidden;border-left:6px solid var(--gray)}
+.card.s-ok{border-left-color:var(--ok)}.card.s-no{border-left-color:var(--no)}.card.s-warn{border-left-color:#e59a1d}.card.s-na{opacity:.75}
+.ch{padding:12px 12px 6px;display:flex;gap:8px;align-items:flex-start}
+.ch .nm{flex:1}
+.ch .nm b{font-size:17px}
+.ch .nm small{display:block;color:var(--sub);font-size:13px}
+.badge{display:inline-block;font-size:12px;border-radius:6px;padding:1px 6px;background:var(--graybg);color:var(--sub);margin-right:4px;white-space:nowrap}
+.st{font-size:13px;font-weight:700;border-radius:8px;padding:4px 8px;white-space:nowrap}
+.st.ok{background:var(--okbg);color:var(--ok)}.st.no{background:var(--nobg);color:var(--no)}.st.warn{background:var(--warnbg);color:var(--warn)}.st.na{background:var(--graybg);color:var(--gray)}
+.beds{display:flex;gap:6px;padding:0 12px 8px;flex-wrap:wrap;font-size:13px}
+.beds span{background:var(--graybg);border-radius:6px;padding:2px 7px;white-space:nowrap}
+.beds .full{background:var(--nobg);color:var(--no);font-weight:700}
+.msgs{padding:0 12px 8px}
+.msg{font-size:14px;border-radius:8px;padding:7px 9px;margin-bottom:6px}
+.msg.no{background:var(--nobg)}.msg.warn{background:var(--warnbg)}.msg.info{background:var(--graybg)}
+.msg i{font-style:normal;font-weight:700;font-size:12px;margin-right:4px}
+.msg.no i{color:var(--no)}.msg.warn i{color:var(--warn)}
+details.more{padding:0 12px 8px;font-size:14px}
+details.more summary{color:var(--sub);cursor:pointer;padding:4px 0}
+.act{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.act a,.act button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:48px;background:var(--card);border:0;text-decoration:none;color:var(--ink);font-size:15px;font-weight:600;padding:6px}
+.act a.call{color:var(--no);white-space:nowrap;font-size:14.5px;letter-spacing:-.2px}
+.act a.dis{color:var(--sub);font-weight:400;pointer-events:none}
+.act svg{width:18px;height:18px;flex:none}
+.eq{display:flex;gap:4px;padding:0 12px 8px;flex-wrap:wrap;font-size:12px}
+.eq span{border:1px solid var(--line);border-radius:6px;padding:1px 6px;color:var(--sub)}
+.eq .y{color:var(--ok);border-color:currentColor}.eq .n{color:var(--no);border-color:currentColor;text-decoration:line-through}
+.addr{padding:0 12px 8px;font-size:13px;color:var(--sub)}
+.addr .tel{white-space:nowrap}
+.gate{text-align:center;padding:28px 12px}.gate button{margin-top:12px;height:46px;padding:0 20px;border:0;border-radius:10px;background:var(--orange);color:#fff;font-weight:700}
+.empty,.err{text-align:center;color:var(--sub);padding:30px 10px}
+.err{color:var(--no)}
+.note{font-size:12.5px;color:var(--sub);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:14px 0}
+.spin{display:inline-block;width:16px;height:16px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:r .8s linear infinite;vertical-align:-3px}
+@keyframes r{to{transform:rotate(1turn)}}
+dialog{border:0;border-radius:16px;padding:0;width:min(520px,94vw);background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+.dlg{padding:18px}
+.dlg h2{margin:0 0 8px;font-size:18px}
+.dlg p{font-size:14px;color:var(--sub);margin:6px 0}
+.dlg input{width:100%;height:44px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg)}
+.dlg .row{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.dlg .row button{flex:1;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
+.dlg .row .pri{background:var(--navy);color:#fff;border-color:var(--navy)}
+.dlg ol{font-size:14px;padding-left:20px;margin:6px 0}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#14202e;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20;max-width:90vw}
+.toast.show{opacity:1}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="hrow">
+    <h1>응급실 <b>진료과</b> 찾기</h1>
+    <button class="ibtn" id="btnRefresh" aria-label="새로고침">새로고침</button>
+    <button class="ibtn" id="btnSet" aria-label="설정">설정</button>
+  </div>
+  <div class="sel">
+    <select id="selSido" aria-label="시·도"></select>
+    <select id="selSgg" aria-label="시·군·구"><option value="">전체</option></select>
+    <button class="star" id="btnStar" aria-label="이 지역 즐겨찾기">☆</button>
+  </div>
+  <div class="favs" id="favs"></div>
+</header>
+
+<main>
+  <div class="search">
+    <input id="q" type="text" inputmode="search" placeholder="진료과 또는 중증질환 검색 (예: 정형외과, 분만)" autocomplete="off" enterkeyhint="search">
+    <button class="clr" id="qClr" aria-label="검색어 지우기">×</button>
+  </div>
+  <div class="sugg" id="sugg"></div>
+  <div class="quick" id="quick"></div>
+
+  <div class="bar">
+    <div class="t" id="title">응급실 목록</div>
+    <div class="meta" id="meta"></div>
+  </div>
+  <div class="tabs" id="tabs" hidden></div>
+  <div class="tools">
+    <button id="sortBed" class="cur">병상순</button>
+    <button id="sortDist">내 위치순</button>
+    <button id="sortName">이름순</button>
+  </div>
+  <div id="list"><div class="empty"><span class="spin"></span> 불러오는 중…</div></div>
+
+  <div class="note">
+    자료: 공공데이터포털 <b>국립중앙의료원_전국 응급의료기관 정보 조회 서비스</b> (기본정보·실시간 가용병상·응급실 및 중증질환 메시지)<br>
+    ‘제한 메시지 없음’은 진료 가능을 보장하지 않습니다. 이송 전 반드시 전화로 수용 여부를 확인하세요.
+  </div>
+</main>
+
+<dialog id="dlgSet">
+  <div class="dlg">
+    <h2>설정</h2>
+    <p>공공데이터포털 마이페이지 → 개인 API 인증키에서 <b>Decoding</b> 키를 복사해 붙여넣으세요. (Encoding 키도 됩니다)</p>
+    <input id="inKey" placeholder="공공데이터포털 인증키" autocomplete="off" spellcheck="false">
+    <div class="row">
+      <button id="btnKeyTest">키 확인</button>
+      <button class="pri" id="btnKeySave">저장</button>
+    </div>
+    <p id="keyMsg"></p>
+    <div class="row">
+      <button id="btnClearCache">기본정보 다시 받기</button>
+      <button id="btnClose">닫기</button>
+    </div>
+    <p id="usage"></p>
+    <p>병원 기본정보(진료과목·전화·주소)는 7일간 보관합니다. 키와 즐겨찾기는 이 기기에만 저장됩니다.</p>
+  </div>
+</dialog>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+/* ================= 공식 API (공공데이터포털 · 국립중앙의료원) ================= */
+const BASE = 'https://apis.data.go.kr/B552657/ErmctInfoInqireService';
+const OP = {
+  bass: '/getEgytBassInfoInqire',               // 기본정보: 주소·좌표·대표/응급실 전화·진료과목(dgidIdName)
+  beds: '/getEmrrmRltmUsefulSckbdInfoInqire',   // 실시간 가용병상: hvec, hvidate, 장비
+  msgs: '/getEmrrmSrsillDissMsgInqire'          // 응급실 및 중증질환 메시지: trtPrtCodMag(진료과), symBlkMsg
+};
+const WEEK = 7*24*3600*1000;
+const QUICK = ['소아청소년과','산부인과','정형외과','신경외과','안과','이비인후과','비뇨의학과','정신건강의학과','성형외과','심장혈관흉부외과'];
+const SEVERE = ['심근경색의 재관류중재술','뇌경색의 재관류중재술','뇌출혈수술(거미막하 출혈)','뇌출혈수술(거미막하 출혈 외)','대동맥응급(흉부)','대동맥응급(복부)',
+  '담낭담관질환(담낭질환)','담낭담관질환(담도포함질환)','복부응급수술(비외상)','장중첩/폐색(유아)','위장관 응급내시경(성인)','위장관 응급내시경(영유아)',
+  '기관지 응급내시경(성인)','기관지 응급내시경(영유아)','저체중출생아','산부인과 응급(분만)','산부인과 응급(산과수술)','산부인과 응급(부인과수술)','중증화상',
+  '사지접합의 수술(수족지접합)','사지접합의 수술(수족지접합 외)','응급투석(HD)','응급투석(CRRT)','정신과적 응급입원','안과적 응급 수술','영상의학 혈관중재(성인)','영상의학 혈관중재(영유아)'];
+// 진료과목(dgidIdName)과 메시지 진료과(trtPrtCodMag) 표기 차이 보정
+const ALIAS = {'심장혈관흉부외과':['심장혈관흉부외과','흉부외과'],'흉부외과':['심장혈관흉부외과','흉부외과'],'비뇨의학과':['비뇨의학과','비뇨기과'],
+  '정신건강의학과':['정신건강의학과','정신과'],'소아청소년과':['소아청소년과','소아과'],'구강악안면외과':['구강악안면외과','구강안면외과','치과'],
+  '구강안면외과':['구강안면외과','구강악안면외과','치과'],'치과':['치과','구강안면외과','구강악안면외과','치과보존과','치과보철과','소아치과','구강내과','통합치의학과']};
+// '응급실'·'기타 진료과' 메시지 본문에서 찾는 단어 (사전 확인 표시)
+const WORDS = {'소아청소년과':['소아','신생아','영유아','유아'],'산부인과':['산부인과','산과','부인과','분만','임산부'],'안과':['안과'],'이비인후과':['이비인후과'],
+  '비뇨의학과':['비뇨'],'정신건강의학과':['정신과','정신건강'],'성형외과':['성형외과'],'정형외과':['정형외과'],'신경외과':['신경외과'],'심장혈관흉부외과':['흉부외과'],
+  '신경과':['신경과'],'치과':['치과'],'피부과':['피부과'],'외과':['외과 '],'내과':['내과','내시경']};
+const SHORT = {'서울특별시':'서울','부산광역시':'부산','대구광역시':'대구','인천광역시':'인천','전남광주통합특별시':'전남광주','광주광역시':'광주','전라남도':'전남','대전광역시':'대전',
+  '울산광역시':'울산','세종특별자치시':'세종','경기도':'경기','강원특별자치도':'강원','충청북도':'충북','충청남도':'충남','전북특별자치도':'전북','경상북도':'경북','경상남도':'경남','제주특별자치도':'제주'};
+
+/* ================= 저장소 ================= */
+const LS = {
+  get(k,d){try{const v=localStorage.getItem('erh2.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},
+  set(k,v){try{localStorage.setItem('erh2.'+k,JSON.stringify(v))}catch(e){}}
+};
+const st = {
+  key: LS.get('key',''), sido: LS.get('sido','충청남도'), sgg: LS.get('sgg',''), favs: LS.get('favs',[]),
+  base: LS.get('base',null),            // {t, list:[...]} 전국 기본정보
+  stage1: LS.get('stage1',{}),          // 시도별 STAGE1 단독 호출 가능 여부
+  beds: {}, msgs: [], at: null, loading: false, err: '',
+  q: '', mode: null, tab: 'all', sort: 'bed', pos: null
+};
+
+/* ================= 도구 ================= */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num = v => { if (v==null || String(v).trim()==='') return null; const n = Number(String(v).trim()); return isNaN(n) ? null : n; };
+const norm = s => String(s||'').replace(/[\s·()]/g,'');
+const toast = t => { const e=$('toast'); e.textContent=t; e.classList.add('show'); clearTimeout(toast.t); toast.t=setTimeout(()=>e.classList.remove('show'),2600); };
+const km = (a,b,c,d) => { const R=6371,r=Math.PI/180,x=(c-a)*r,y=(d-b)*r; const h=Math.sin(x/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin(y/2)**2; return 2*R*Math.asin(Math.sqrt(h)); };
+const telHref = t => 'tel:' + String(t).replace(/[^0-9+]/g,'');
+const parseDtm = s => { s=String(s||''); if (s.length<12) return null; return new Date(+s.slice(0,4), +s.slice(4,6)-1, +s.slice(6,8), +s.slice(8,10), +s.slice(10,12), +(s.slice(12,14)||0)); };
+const hm = d => d ? d.toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'}) : '';
+const mdhm = d => d ? `${d.getMonth()+1}/${d.getDate()} ${hm(d)}` : '';
+const splitAddr = a => { const p = String(a||'').trim().split(/\s+/); return { sido: p[0]||'', sgg: /(시|군|구)$/.test(p[1]||'') ? p[1] : '' }; };
+const ICON = {
+  phone:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg>',
+  nav:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l19-9-9 19-2-8-8-2z"/></svg>'
+};
+
+/* ================= 호출 ================= */
+function cleanKey(k){
+  k = String(k||'').replace(/[\s\u00a0\u200b-\u200d\ufeff]/g,'').replace(/^["']|["']$/g,'');
+  if (/%[0-9A-Fa-f]{2}/.test(k)) { try { k = decodeURIComponent(k); } catch(e) {} }   // Encoding 키는 한 번만 풀기
+  return k;
+}
+function countCall(){
+  const today = new Date().toLocaleDateString('ko-KR');
+  const u = LS.get('usage',{d:today,n:0}); if (u.d !== today) { u.d = today; u.n = 0; }
+  u.n++; LS.set('usage',u); return u.n;
+}
+async function api(op, params, key = st.key){
+  const p = new URLSearchParams({serviceKey: cleanKey(key), pageNo:'1', numOfRows:'1000', ...params});
+  countCall();
+  const res = await fetch(BASE + op + '?' + p.toString(), {cache:'no-store'});
+  const txt = await res.text();
+  const doc = new DOMParser().parseFromString(txt, 'text/xml');
+  const g = t => (doc.getElementsByTagName(t)[0]?.textContent || '').trim();
+  const code = g('resultCode') || g('returnReasonCode');
+  if (code && code !== '00') throw new Error((g('resultMsg') || g('returnAuthMsg') || g('errMsg') || '오류') + ` (코드 ${code})`);
+  if (!res.ok && !doc.getElementsByTagName('item').length) throw new Error('HTTP ' + res.status);
+  const items = [...doc.getElementsByTagName('item')].map(it => { const o = {}; for (const c of it.children) o[c.tagName] = c.textContent.trim(); return o; });
+  return { items, total: num(g('totalCount')) ?? items.length };
+}
+
+/* ---- 1) 전국 기본정보: 1회 호출로 전국, 7일 보관 ---- */
+async function loadBase(force){
+  if (!force && st.base && Date.now() - st.base.t < WEEK && st.base.list.length) return;
+  let all = [], page = 1, total = 0;
+  do { const r = await api(OP.bass, {pageNo:String(page)}); all = all.concat(r.items); total = r.total; page++; } while (all.length < total && page < 5);
+  const list = all.filter(i => i.hpid && i.dutyEryn !== '2').map(i => {
+    const a = splitAddr(i.dutyAddr);
+    return { hpid:i.hpid, name:i.dutyName, addr:i.dutyAddr, sido:a.sido, sgg:a.sgg, lat:num(i.wgs84Lat), lng:num(i.wgs84Lon),
+      tel1:i.dutyTel1||'', tel3:i.dutyTel3||'', dgid:(i.dgidIdName||'').split(',').map(x=>x.trim()).filter(Boolean) };
+  });
+  if (!list.length) throw new Error('기본정보가 비어 있습니다');
+  st.base = { t: Date.now(), list }; LS.set('base', st.base);
+}
+
+/* ---- 2) 실시간 가용병상: STAGE1만으로 되면 1회, 안 되면 시군구별 ---- */
+async function loadBeds(sido, sggs){
+  const out = {};
+  const put = items => items.forEach(i => { if (i.hpid) out[i.hpid] = i; });
+  if (!st.sgg && st.stage1[sido] !== false) {
+    try { const r = await api(OP.beds, {STAGE1: sido}); if (r.items.length) { put(r.items); st.stage1[sido] = true; LS.set('stage1', st.stage1); return out; } } catch(e) {}
+    st.stage1[sido] = false; LS.set('stage1', st.stage1);
+  }
+  const list = st.sgg ? [st.sgg] : sggs;
+  const q = list.slice(), errs = [];
+  const worker = async () => { while (q.length) { const s = q.shift(); try { put((await api(OP.beds, {STAGE1: sido, STAGE2: s})).items); } catch(e) { errs.push(s); } } };
+  await Promise.all([worker(), worker(), worker()]);
+  if (errs.length) toast(`병상 조회 실패: ${errs.join(', ')}`);
+  return out;
+}
+
+/* ---- 3) 응급실·중증질환 메시지: 시도(·시군구) 1회 ---- */
+async function loadMsgs(sido){
+  const p = {Q0: sido}; if (st.sgg) p.Q1 = st.sgg;
+  const r = await api(OP.msgs, p);
+  const now = new Date();
+  return r.items.map(i => ({
+    hpid: i.hpid || i.emcOrgCod, typ: ({A:'응급',B:'중증'})[i.symBlkMsgTyp] || i.symBlkMsgTyp || '', kind: i.symTypCodMag || '', code: i.symTypCod || '',
+    dept: i.trtPrtCodMag || '', text: i.symBlkMsg || '', on: i.symOutDspYon || '', start: parseDtm(i.symBlkSttDtm), end: parseDtm(i.symBlkEndDtm)
+  })).filter(m => m.on !== '해제' && m.on !== 'Y' && (!m.start || m.start <= now) && (!m.end || m.end >= now));
+}
+
+async function load(){
+  if (!st.key) { renderGate(); return; }
+  st.loading = true; st.err = ''; renderMeta();
+  try {
+    await loadBase(false);
+    fillSido();
+    const hs = regionList(true);
+    const sggs = [...new Set(hs.map(h => h.sgg).filter(Boolean))];
+    if (!sggs.length) sggs.push(st.sido);
+    const [beds, msgs] = await Promise.all([loadBeds(st.sido, sggs), loadMsgs(st.sido).catch(e => { toast('메시지 조회 실패: ' + e.message); return []; })]);
+    st.beds = beds; st.msgs = msgs; st.at = new Date();
+    LS.set('snap', {sido: st.sido, sgg: st.sgg, at: st.at.getTime(), beds, msgs});
+  } catch(e) {
+    st.err = e.message;
+    const c = LS.get('snap', null);
+    if (c && c.sido === st.sido) { st.beds = c.beds; st.msgs = c.msgs.map(m => ({...m, start: m.start && new Date(m.start), end: m.end && new Date(m.end)})); st.at = new Date(c.at); toast('조회 실패, 마지막 저장 자료 표시: ' + e.message); st.err = ''; }
+  }
+  st.loading = false;
+  fillSido(); fillSgg(); render();
+}
+
+/* ================= 판정 ================= */
+function regionList(all){ return (st.base?.list || []).filter(h => h.sido === st.sido && (all || !st.sgg || h.sgg === st.sgg)); }
+const cands = d => ALIAS[d] || [d];
+function deptOpen(h, d){ if (!h.dgid.length) return null; const c = cands(d); return h.dgid.some(n => c.includes(n)); }
+function judge(h){
+  const ms = st.msgs.filter(m => m.hpid === h.hpid);
+  const bed = st.beds[h.hpid] || null;
+  const hvec = bed ? num(bed.hvec) : null;
+  const res = { s:'all', hit:[], warn:[], ms, bed, hvec };
+  if (!st.mode) return res;
+  if (st.mode === 'severe') {
+    const k = norm(st.q);
+    res.hit = ms.filter(m => m.typ === '중증' && (norm(m.kind) === k || norm(m.kind).includes(k) || k.includes(norm(m.kind)) && norm(m.kind).length > 3));
+    res.s = res.hit.length ? 'no' : 'ok';
+  } else {
+    const c = cands(st.q), w = WORDS[st.q] || [];
+    res.hit = ms.filter(m => c.includes(m.dept));
+    res.warn = ms.filter(m => !c.includes(m.dept) && w.some(x => m.text.includes(x)));
+    res.open = deptOpen(h, st.q);
+    res.s = res.hit.length ? 'no' : res.warn.length ? 'warn' : 'ok';
+    if (res.open === false && !res.hit.length) res.s = 'na';
+  }
+  if (res.s === 'ok' && hvec != null && hvec <= 0) { res.s = 'warn'; res.full = true; }
+  return res;
+}
+
+/* ================= 렌더 ================= */
+function fillSido(){
+  const set = [...new Set((st.base?.list || []).map(h => h.sido).filter(Boolean))];
+  if (!set.length) set.push(st.sido);
+  if (!set.includes(st.sido)) st.sido = set.includes('충청남도') ? '충청남도' : set[0];
+  const order = Object.keys(SHORT);
+  set.sort((a,b) => (order.indexOf(a)+1||99) - (order.indexOf(b)+1||99));
+  $('selSido').innerHTML = set.map(n => `<option value="${esc(n)}" ${n===st.sido?'selected':''}>${esc(n)}</option>`).join('');
+}
+function fillSgg(){
+  const set = [...new Set(regionList(true).map(h => h.sgg).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ko'));
+  if (st.sgg && !set.includes(st.sgg)) set.unshift(st.sgg);
+  $('selSgg').innerHTML = '<option value="">전체</option>' + set.map(s => `<option ${s===st.sgg?'selected':''}>${esc(s)}</option>`).join('');
+}
+const favKey = () => st.sido + '|' + st.sgg;
+function renderFavs(){
+  const on = st.favs.includes(favKey());
+  $('btnStar').classList.toggle('on', on); $('btnStar').textContent = on ? '★' : '☆';
+  $('favs').innerHTML = st.favs.map(f => { const [c,s] = f.split('|'); return `<button class="chip ${f===favKey()?'cur':''}" data-f="${esc(f)}">${esc(SHORT[c]||c)}${s?' '+esc(s):''}</button>`; }).join('');
+}
+function renderQuick(){
+  $('quick').innerHTML = '<div class="lbl">자주 찾는 진료과</div>' + QUICK.map(d => `<button data-q="${esc(d)}" data-m="dept" class="${st.q===d?'cur':''}">${esc(d)}</button>`).join('');
+}
+function renderMeta(){ $('meta').innerHTML = st.loading ? '<span class="spin"></span>' : (st.at ? `${hm(st.at)} 조회` : ''); }
+function renderGate(){
+  $('tabs').hidden = true; $('title').textContent = '인증키가 필요합니다';
+  $('list').innerHTML = `<div class="gate">공공데이터포털에서 승인받은 인증키를 넣으면<br>지역 응급실 정보를 불러옵니다.<br><button id="gateBtn">인증키 넣기</button></div>`;
+  $('gateBtn').onclick = openSet;
+}
+function eqChip(label, v){ if (!v) return ''; const y = /^Y/.test(v), n = /^N/.test(v); return `<span class="${y?'y':n?'n':''}">${label}</span>`; }
+function card(h, j){
+  const d = st.pos && h.lat ? km(st.pos[0], st.pos[1], h.lat, h.lng) : null;
+  const b = j.bed, upd = b ? parseDtm(b.hvidate) : null, stale = upd && (Date.now() - upd) > 3600e3;
+  const stTxt = j.full && !j.hit.length && !j.warn.length ? '응급실 병상 없음' :
+    ({ok: st.mode==='severe' ? '불가 메시지 없음' : (j.open ? '제한 없음 · 개설' : '제한 메시지 없음'), no: st.mode==='severe' ? '수용 불가' : '진료 제한', warn: '사전 확인', na: '진료과 미개설'})[j.s];
+  const mline = (m, cls) => `<div class="msg ${cls}"><i>${esc(m.typ==='중증' ? m.kind : (m.dept||m.kind||'메시지'))}</i>${esc(m.text)}${m.end?` <small>(~${mdhm(m.end)})</small>`:''}</div>`;
+  const shown = new Set([...j.hit, ...j.warn]);
+  const erWide = j.ms.filter(m => !shown.has(m) && (m.dept === '응급실'));
+  const rest = j.ms.filter(m => !shown.has(m) && !erWide.includes(m));
+  const msgs = j.hit.map(m => mline(m,'no')).join('') + j.warn.map(m => mline(m,'warn')).join('') + (st.mode ? '' : erWide.map(m => mline(m,'warn')).join(''));
+  const restAll = st.mode ? erWide.concat(rest) : rest;
+  const more = restAll.length ? `<details class="more"><summary>다른 메시지 ${restAll.length}건</summary>${restAll.map(m => mline(m,'info')).join('')}</details>` : '';
+  let bedTxt = '<span>응급실 병상 정보 없음</span>';
+  if (j.hvec != null) bedTxt = j.hvec > 0 ? `<span>응급실 가용 ${j.hvec}</span>` : `<span class="full">응급실 가용 ${j.hvec}${j.hvec<0?' (초과)':''}</span>`;
+  const extra = b ? [num(b.hvoc)!=null?`<span>수술실 ${num(b.hvoc)}</span>`:'', num(b.hvicc)!=null?`<span>일반중환자 ${num(b.hvicc)}</span>`:'', num(b.hvncc)!=null&&num(b.hvncc)>0?`<span>신생중환자 ${num(b.hvncc)}</span>`:''].join('') : '';
+  const eq = b ? `<div class="eq">${eqChip('CT',b.hvctayn)}${eqChip('MRI',b.hvmriayn)}${eqChip('조영촬영',b.hvangioayn)}${eqChip('인공호흡기',b.hvventiayn)}${eqChip('구급차',b.hvamyn)}</div>` : '';
+  const callBtn = h.tel3 ? `<a class="call" href="${telHref(h.tel3)}">${ICON.phone}응급실 ${esc(h.tel3)}</a>`
+                : h.tel1 ? `<a class="call" href="${telHref(h.tel1)}">${ICON.phone}대표 ${esc(h.tel1)}</a>` : `<a class="dis">${ICON.phone}등록 번호 없음</a>`;
+  const kakao = h.lat ? `https://map.kakao.com/link/to/${encodeURIComponent(h.name)},${h.lat},${h.lng}` : `https://map.kakao.com/?q=${encodeURIComponent(h.addr)}`;
+  const naver = h.lat ? `nmap://route/car?dlat=${h.lat}&dlng=${h.lng}&dname=${encodeURIComponent(h.name)}&appname=${encodeURIComponent(location.origin)}` : `nmap://search?query=${encodeURIComponent(h.addr)}&appname=${encodeURIComponent(location.origin)}`;
+  return `<article class="card s-${j.s}">
+    <div class="ch"><div class="nm"><b>${esc(h.name)}</b>
+      <small>${upd?`병상 ${mdhm(upd)} 입력${stale?' · <span style="color:var(--warn);font-weight:700">1시간 이상 지남</span>':''}`:''}${d!=null?` · ${d.toFixed(1)}km`:''}</small></div>
+      ${j.s!=='all' ? `<span class="st ${j.s}">${stTxt}</span>` : ''}</div>
+    <div class="beds">${bedTxt}${extra}</div>${eq}
+    ${msgs ? `<div class="msgs">${msgs}</div>` : ''}${more}
+    <div class="addr">${esc(h.addr)}${h.tel3&&h.tel1&&h.tel1!==h.tel3?` · <span class="tel">대표 <a href="${telHref(h.tel1)}">${esc(h.tel1)}</a></span>`:''}</div>
+    <div class="act">${callBtn}<a href="${kakao}" target="_blank" rel="noopener">${ICON.nav}카카오맵 길안내</a></div>
+    <div class="act"><a href="${naver}">${ICON.nav}네이버지도 길안내</a><button data-copy="${esc(h.addr)}">주소 복사</button></div>
+  </article>`;
+}
+function render(){
+  renderMeta(); renderFavs(); renderQuick();
+  if (!st.key) return renderGate();
+  if (!st.base) { if (st.err) $('list').innerHTML = `<div class="err">불러오지 못했습니다.<br><small>${esc(st.err)}</small></div>`; return; }
+  let rows = regionList(false).map(h => ({h, j: judge(h)}));
+  const cnt = {ok:0, no:0, warn:0, na:0, all:0}; rows.forEach(r => cnt[r.j.s]++);
+  const where = (SHORT[st.sido] || st.sido) + (st.sgg ? ' ' + st.sgg : '');
+  $('title').textContent = st.mode ? `${where} · ${st.q}` : `${where} 응급의료기관 ${rows.length}곳`;
+  if (st.mode) {
+    $('tabs').hidden = false;
+    $('tabs').innerHTML = [['all','전체',rows.length,''],['ok','가능',cnt.ok+cnt.warn,'ok'],['no','제한',cnt.no,'no'],['na', st.mode==='dept'?'미개설':'-', cnt.na,'na']]
+      .map(([k,l,n,c]) => `<button data-tab="${k}" class="${c} ${st.tab===k?'cur':''}"><b>${n}</b>${l}</button>`).join('');
+    if (st.tab === 'ok') rows = rows.filter(r => r.j.s === 'ok' || r.j.s === 'warn');
+    else if (st.tab === 'no') rows = rows.filter(r => r.j.s === 'no');
+    else if (st.tab === 'na') rows = rows.filter(r => r.j.s === 'na');
+  } else $('tabs').hidden = true;
+  const order = {ok:0, warn:1, no:2, na:3, all:0};
+  rows.sort((a,b) => {
+    if (st.mode && order[a.j.s] !== order[b.j.s]) return order[a.j.s] - order[b.j.s];
+    if (st.sort === 'dist' && st.pos) return km(st.pos[0],st.pos[1],a.h.lat||0,a.h.lng||0) - km(st.pos[0],st.pos[1],b.h.lat||0,b.h.lng||0);
+    if (st.sort === 'name') return a.h.name.localeCompare(b.h.name,'ko');
+    return (b.j.hvec ?? -999) - (a.j.hvec ?? -999);
+  });
+  $('list').innerHTML = (st.err ? `<div class="err">${esc(st.err)}</div>` : '') +
+    (rows.length ? rows.map(r => card(r.h, r.j)).join('') : '<div class="empty">조건에 맞는 응급의료기관이 없습니다.</div>');
+  ['sortBed','sortDist','sortName'].forEach(id => $(id).classList.toggle('cur', {sortBed:'bed',sortDist:'dist',sortName:'name'}[id] === st.sort));
+}
+
+/* ================= 검색 ================= */
+function deptNames(){
+  const c = {}; (st.base?.list || []).forEach(h => h.dgid.forEach(n => c[n] = (c[n]||0) + 1));
+  st.msgs.forEach(m => { if (m.dept && m.dept !== '응급실' && m.dept !== '기타 진료과') c[m.dept] = (c[m.dept]||0) + 1; });
+  return Object.keys(c).sort((a,b) => c[b]-c[a]);
+}
+function severeNames(){ return [...new Set(SEVERE.concat(st.msgs.filter(m => m.typ === '중증' && m.kind).map(m => m.kind)))]; }
+function suggest(){
+  const v = $('q').value.trim();
+  if (!v) { $('sugg').classList.remove('show'); return; }
+  const d = deptNames().filter(x => x.includes(v)).slice(0,12).map(x => [x,'dept','진료과']);
+  const s = severeNames().filter(x => norm(x).includes(norm(v))).slice(0,10).map(x => [x,'severe','중증질환']);
+  const all = d.concat(s);
+  $('sugg').innerHTML = all.length ? all.map(([n,m,l]) => `<button data-q="${esc(n)}" data-m="${m}">${esc(n)} <small>${l}</small></button>`).join('') : '<div class="empty">일치하는 항목 없음</div>';
+  $('sugg').classList.add('show');
+}
+function pick(q, m){
+  if (st.q === q && st.mode === m) { st.q=''; st.mode=null; $('q').value=''; }
+  else { st.q = q; st.mode = m; $('q').value = q; st.tab = 'all'; }
+  $('sugg').classList.remove('show'); $('q').blur(); render();
+}
+
+/* ================= 설정 ================= */
+function usageTxt(){ const u = LS.get('usage',null), today = new Date().toLocaleDateString('ko-KR'); return `오늘 이 기기에서 호출: ${u && u.d===today ? u.n : 0}회 (개발계정 하루 1,000회)`; }
+function openSet(){ $('inKey').value = st.key; $('keyMsg').textContent = st.key ? '저장된 키가 있습니다.' : ''; $('usage').textContent = usageTxt(); $('dlgSet').showModal(); }
+
+/* ================= 이벤트 ================= */
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-q],[data-f],[data-tab],[data-copy]');
+  if (!t) return;
+  if (t.dataset.q) pick(t.dataset.q, t.dataset.m);
+  else if (t.dataset.f) { const [c,s] = t.dataset.f.split('|'); st.sido = c; st.sgg = s; LS.set('sido',c); LS.set('sgg',s); load(); }
+  else if (t.dataset.tab) { st.tab = t.dataset.tab; render(); }
+  else if (t.dataset.copy) navigator.clipboard?.writeText(t.dataset.copy).then(()=>toast('주소를 복사했습니다'), ()=>toast(t.dataset.copy));
+});
+$('selSido').onchange = e => { st.sido = e.target.value; st.sgg = ''; LS.set('sido',st.sido); LS.set('sgg',''); load(); };
+$('selSgg').onchange = e => { st.sgg = e.target.value; LS.set('sgg',st.sgg); load(); };
+$('btnStar').onclick = () => { const k = favKey(); st.favs = st.favs.includes(k) ? st.favs.filter(x=>x!==k) : st.favs.concat(k); LS.set('favs',st.favs); toast(st.favs.includes(k)?'즐겨찾기에 추가했습니다':'즐겨찾기에서 뺐습니다'); renderFavs(); };
+$('btnRefresh').onclick = () => load();
+$('q').oninput = suggest; $('q').onfocus = suggest;
+$('q').onkeydown = e => { if (e.key === 'Enter') { const b = $('sugg').querySelector('button'); if (b) pick(b.dataset.q, b.dataset.m); } };
+$('qClr').onclick = () => { $('q').value=''; st.q=''; st.mode=null; $('sugg').classList.remove('show'); render(); };
+document.addEventListener('click', e => { if (!e.target.closest('.search,#sugg')) $('sugg').classList.remove('show'); }, true);
+$('sortBed').onclick = () => { st.sort='bed'; render(); };
+$('sortName').onclick = () => { st.sort='name'; render(); };
+$('sortDist').onclick = () => {
+  if (!navigator.geolocation) return toast('이 기기에서는 위치를 쓸 수 없습니다');
+  toast('현재 위치 확인 중…');
+  navigator.geolocation.getCurrentPosition(p => { st.pos=[p.coords.latitude,p.coords.longitude]; st.sort='dist'; render(); },
+    () => toast('위치 권한이 없어 거리순 정렬을 못 합니다'), {enableHighAccuracy:true, timeout:10000, maximumAge:60000});
+};
+$('btnSet').onclick = openSet;
+$('btnClose').onclick = () => $('dlgSet').close();
+$('btnKeyTest').onclick = async () => {
+  const k = $('inKey').value; if (!k.trim()) return;
+  $('keyMsg').textContent = '확인 중…';
+  try {
+    const r = await api(OP.bass, {numOfRows:'1'}, k);
+    const m = await api(OP.msgs, {Q0: st.sido, numOfRows:'1'}, k);
+    $('keyMsg').textContent = `정상: 기본정보 전국 ${r.total}곳, ${st.sido} 메시지 ${m.total}건`;
+  } catch(e) { $('keyMsg').textContent = '실패: ' + e.message + ' (승인 직후에는 반영까지 1~2시간 걸릴 수 있습니다)'; }
+};
+$('btnKeySave').onclick = () => { st.key = $('inKey').value.trim(); LS.set('key', st.key); $('dlgSet').close(); toast('저장했습니다'); load(); };
+$('btnClearCache').onclick = async () => { $('dlgSet').close(); st.base = null; LS.set('base', null); st.stage1 = {}; LS.set('stage1', {}); toast('기본정보를 다시 받습니다'); load(); };
+document.addEventListener('visibilitychange', () => { if (!document.hidden && st.key && (!st.at || Date.now() - st.at > 180000)) load(); });
+
+if (st.base) fillSido();
+renderFavs(); renderQuick(); load();
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
