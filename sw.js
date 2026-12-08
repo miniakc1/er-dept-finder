@@ -1,5 +1,5 @@
 // 앱 화면만 캐시한다. 병상·메시지 자료는 항상 네트워크에서 새로 받는다.
-const CACHE = 'erh-v7';
+const CACHE = 'erh-v8';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k))))); self.clients.claim(); });
