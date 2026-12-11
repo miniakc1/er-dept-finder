@@ -45,6 +45,9 @@ GW = [
     ('X0000010', 'samcheok', '가상삼척병원', 4, '응급실'),   # 응급실 전체 제한 → 사전 확인
 ]
 
+# 중증질환 메시지: 비슷한 공식 질환명('거미막하 출혈' / '거미막하 출혈 외')을 섞어 쓰지 않는지 검사용
+SEV = [('X0000003', 'gangneung', '뇌출혈수술(거미막하 출혈)')]
+
 def item(**kw):
     return '<item>' + ''.join(f'<{k}>{v}</{k}>' for k, v in kw.items()) + '</item>'
 
@@ -75,6 +78,9 @@ for c, (city, _, _) in CITIES.items():
     msgs = [item(hpid=hp, symBlkMsg=f'{d} 진료 불가 (가상)', symBlkMsgTyp='응급', symTypCodMag='', symOutDspYon='차단',
                  symBlkSttDtm='20260101000000', symBlkEndDtm='20261231235959', trtPrtCodMag=d)
             for hp, cc, nm, _, d in GW if cc == c and d]
+    msgs += [item(hpid=hp, symBlkMsg=f'{k} 불가 (가상)', symBlkMsgTyp='중증', symTypCodMag=k, symOutDspYon='차단',
+                  symBlkSttDtm='20260101000000', symBlkEndDtm='20261231235959', trtPrtCodMag='신경외과')
+             for hp, cc, k in SEV if cc == c]
     write(os.path.join(OUT, c, 'realtime-beds.xml'), wrap(beds))
     write(os.path.join(OUT, c, 'active-messages.xml'), wrap(msgs))
 print('가상 스냅샷을 만들었습니다:', OUT)

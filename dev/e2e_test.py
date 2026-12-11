@@ -101,6 +101,39 @@ async def main():
         check('저장본 목록 표시', await cards() > 0)
         await pg.unroute('https://apis.data.go.kr/**'); await pg.route('https://apis.data.go.kr/**', api)
 
+        st_of = lambda name: pg.eval_on_selector_all('#list .card', f'cs=>cs.filter(c=>c.querySelector(".nm b").textContent==="{name}").map(c=>c.querySelector(".st")?.textContent ?? null)')
+        # 중증질환: '거미막하 출혈' 제한이 '거미막하 출혈 외'에 걸리면 안 됨
+        await pg.fill('#q', '거미막하'); await pg.tap('#dlist [data-q="뇌출혈수술(거미막하 출혈 외)"]'); await pg.wait_for_timeout(300)
+        check('비슷한 중증질환명 섞지 않음', await st_of('가상경포병원') == ['불가 메시지 없음'], str(await st_of('가상경포병원')))
+        await pg.fill('#q', '거미막하'); await pg.tap('#dlist [data-q="뇌출혈수술(거미막하 출혈)"]'); await pg.wait_for_timeout(300)
+        check('같은 중증질환명은 수용 불가', await st_of('가상경포병원') == ['수용 불가'], str(await st_of('가상경포병원')))
+        await pg.tap('#dlist [data-q="뇌출혈수술(거미막하 출혈)"]'); await pg.wait_for_timeout(200)   # 선택 해제
+
+        # 터치 영역 44px 이상
+        hs = await pg.evaluate("()=>[...document.querySelectorAll('#dlist button,#dFold,#list .cp')].filter(e=>e.offsetParent).map(e=>Math.round(e.getBoundingClientRect().height))")
+        check('진료과·접기·주소복사 44px 이상', hs and min(hs) >= 44, f'min={min(hs) if hs else None}')
+
+        # STAGE1 통신 오류는 기억하지 않고, 빈 응답만 기억
+        async def s1_fail(route):
+            q = dict(up.parse_qsl(up.urlparse(route.request.url).query))
+            if 'Sckbd' in route.request.url and 'STAGE2' not in q: return await route.abort()
+            await api(route)
+        await pg.unroute('https://apis.data.go.kr/**'); await pg.route('https://apis.data.go.kr/**', s1_fail)
+        await pg.evaluate("()=>localStorage.setItem('erh2.stage1','{}')"); await pg.reload(); await pg.wait_for_timeout(1800)
+        s1 = await pg.evaluate("()=>JSON.parse(localStorage.getItem('erh2.stage1'))")
+        check('STAGE1 통신 오류는 저장 안 함', '강원특별자치도' not in s1, str(s1))
+        await pg.unroute('https://apis.data.go.kr/**'); await pg.route('https://apis.data.go.kr/**', api)
+        await pg.tap('#btnRefresh'); await pg.wait_for_timeout(1500)
+        s1 = await pg.evaluate("()=>JSON.parse(localStorage.getItem('erh2.stage1'))")
+        check('STAGE1 빈 응답은 시각으로 저장', isinstance(s1.get('강원특별자치도'), (int, float)) and s1['강원특별자치도'] > 1, str(s1))
+
+        # 외상센터: 시군구를 고르면 그 밖의 센터는 목록에 남고 판정만 보류
+        await pg.select_option('#selSgg', '강릉시'); await pg.wait_for_timeout(1500)
+        await pg.tap('#btnTrauma'); await pg.wait_for_timeout(400)
+        check('시군구 선택 시 외상센터 20곳 유지', await cards() == 20)
+        check('조회 밖 외상센터는 판정 보류', await st_of('원주세브란스기독병원') == [None], str(await st_of('원주세브란스기독병원')))
+        await pg.tap('#btnTrauma'); await pg.select_option('#selSgg', ''); await pg.wait_for_timeout(1500)
+
         # 늦게 온 이전 지역(강원) 응답이 새 지역(충남) 자료를 덮지 않아야 함
         async def slow_gw(route):
             if '%EA%B0%95%EC%9B%90' in route.request.url: await asyncio.sleep(1.5)   # STAGE1=강원… 요청만 늦게
