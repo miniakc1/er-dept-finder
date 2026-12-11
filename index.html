@@ -413,25 +413,35 @@ async function loadMsgs(sido){
   return r.items.map(i => ({
     hpid: i.hpid || i.emcOrgCod, typ: ({A:'응급',B:'중증'})[i.symBlkMsgTyp] || i.symBlkMsgTyp || '', kind: i.symTypCodMag || '', code: i.symTypCod || '',
     dept: i.trtPrtCodMag || '', text: i.symBlkMsg || '', on: i.symOutDspYon || '', start: parseDtm(i.symBlkSttDtm), end: parseDtm(i.symBlkEndDtm)
-  })).filter(m => m.on !== '해제' && m.on !== 'Y' && (!m.start || m.start <= now) && (!m.end || m.end >= now));
+  })).filter(m => active(m, now));
 }
+const active = (m, now = new Date()) => m.on !== '해제' && m.on !== 'Y' && (!m.start || m.start <= now) && (!m.end || m.end >= now);
 
+let loadSeq = 0;   // 지역을 빨리 바꿀 때 늦게 온 이전 조회 결과를 버리기 위한 번호
 async function load(){
   if (!st.key) { renderGate(); return; }
+  const my = ++loadSeq, where = favKey();
+  if (st.loadedFor !== where) { st.beds = {}; st.msgs = []; st.msgFail = true; st.saved = false; st.at = null; }   // 조회 중에 이전 지역 자료로 판정하지 않게
   st.loading = true; st.err = ''; renderMeta();
   try {
     await loadBase(false);
+    if (my !== loadSeq) return;
     fillSido();
     const hs = regionList(true);
     const sggs = [...new Set(hs.map(h => h.sgg).filter(Boolean))];
     if (!sggs.length) sggs.push(st.sido);
-    const [beds, msgs] = await Promise.all([loadBeds(st.sido, sggs), loadMsgs(st.sido).catch(e => { toast('메시지 조회 실패: ' + e.message); return []; })]);
-    st.beds = beds; st.msgs = msgs; st.at = new Date();
-    LS.set('snap', {sido: st.sido, sgg: st.sgg, at: st.at.getTime(), beds, msgs});
+    let msgErr = '';
+    const [beds, msgs] = await Promise.all([loadBeds(st.sido, sggs), loadMsgs(st.sido).catch(e => { msgErr = e.message; return null; })]);
+    if (my !== loadSeq) return;
+    if (msgErr) toast('메시지 조회 실패: ' + msgErr);
+    st.loadedFor = where; st.beds = beds; st.msgs = msgs || []; st.msgFail = !msgs; st.saved = false; st.at = new Date();
+    if (msgs) LS.set('snap', {sido: st.sido, sgg: st.sgg, at: st.at.getTime(), beds, msgs});   // 메시지 실패 결과로 정상 저장본을 덮지 않음
   } catch(e) {
+    if (my !== loadSeq) return;
     st.err = e.message;
+    st.beds = {}; st.msgs = []; st.msgFail = true; st.saved = false; st.at = null;   // 다른 지역 자료가 남아 '제한 없음'으로 보이지 않게
     const c = LS.get('snap', null);
-    if (c && c.sido === st.sido) { st.beds = c.beds; st.msgs = c.msgs.map(m => ({...m, start: m.start && new Date(m.start), end: m.end && new Date(m.end)})); st.at = new Date(c.at); toast('조회 실패, 마지막 저장 자료 표시: ' + e.message); st.err = ''; }
+    if (c && c.sido === st.sido && c.sgg === st.sgg && c.beds && Array.isArray(c.msgs)) { st.loadedFor = where; st.beds = c.beds; st.msgs = c.msgs.map(m => ({...m, start: m.start && new Date(m.start), end: m.end && new Date(m.end)})).filter(m => active(m)); st.at = new Date(c.at); st.msgFail = false; st.saved = true; toast('조회 실패, 마지막 저장 자료 표시: ' + e.message); st.err = ''; }
   }
   st.loading = false;
   fillSido(); fillSgg(); render();
@@ -498,6 +508,8 @@ function judge(h){
     res.warn = ms.filter(m => !deptMatch(st.q, m.dept) && w.some(x => m.text.includes(x)));
     res.s = res.hit.length ? 'no' : res.warn.length ? 'warn' : 'ok';
   }
+  if (res.s === 'ok') { const er = ms.filter(m => m.dept === '응급실'); if (er.length) { res.s = 'warn'; res.warn = er; } }   // 응급실 전체 제한은 사전 확인
+  if (res.s === 'ok' && st.msgFail) { res.s = 'warn'; res.unk = true; }   // 메시지를 못 받았으면 '제한 없음'이라고 할 수 없음
   if (res.s === 'ok' && hvec != null && hvec <= 0) { res.s = 'warn'; res.full = true; }
   return res;
 }
@@ -523,7 +535,13 @@ function renderFavs(){
   $('favs').innerHTML = st.favs.map(f => { const [c,s] = f.split('|'); return `<button class="chip ${f===favKey()?'cur':''}" data-f="${esc(f)}">${esc(SHORT[c]||c)}${s?' '+esc(s):''}</button>`; }).join('');
 }
 function renderQuick(){ renderDepts(); $('btnTrauma').classList.toggle('cur', st.mode === 'trauma'); }
-function renderMeta(){ $('meta').innerHTML = st.loading ? '<span class="spin"></span>' : (st.at ? `${hm(st.at)} 조회` : ''); }
+function metaTxt(){
+  if (st.loading) return '<span class="spin"></span>';
+  const t = st.at ? (st.saved ? `${mdhm(st.at)} 저장 자료` : `${hm(st.at)} 조회`) : '';
+  const w = [t, st.msgFail ? '메시지 조회 실패' : ''].filter(Boolean).join(' · ');
+  return st.saved || st.msgFail ? `<span style="color:var(--warn);font-weight:700">${w}</span>` : w;
+}
+function renderMeta(){ $('meta').innerHTML = metaTxt(); }
 function renderGate(){
   $('tabs').hidden = true; $('title').textContent = '인증키가 필요합니다';
   $('list').innerHTML = `<div class="gate">공공데이터포털에서 승인받은 인증키를 넣으면<br>지역 응급실 정보를 불러옵니다.<br><button id="gateBtn">인증키 넣기</button></div>`;
@@ -546,8 +564,8 @@ function eqChip(label, v){ if (!v) return ''; const y = /^Y/.test(v), n = /^N/.t
 function card(h, j, extra = ''){
   const d = st.pos && h.lat ? km(st.pos[0], st.pos[1], h.lat, h.lng) : null;
   const b = j.bed, upd = b ? parseDtm(b.hvidate) : null, stale = upd && (Date.now() - upd) > 3600e3;
-  const stTxt = j.full && !j.hit.length && !j.warn.length ? '응급실 병상 없음' :
-    j.trauma ? ({ok: '외상 제한 메시지 없음', no: '외상 관련 메시지'})[j.s] :
+  const stTxt = j.unk ? '메시지 확인 불가' : j.full && !j.hit.length && !j.warn.length ? '응급실 병상 없음' :
+    j.trauma ? ({ok: '외상 제한 메시지 없음', no: '외상 관련 메시지', warn: '사전 확인'})[j.s] :
     ({ok: st.mode==='severe' ? '불가 메시지 없음' : '제한 메시지 없음', no: st.mode==='severe' ? '수용 불가' : '응급실 진료 제한', warn: '사전 확인'})[j.s];
   const mline = (m, cls) => `<div class="msg ${cls}"><i>${esc(m.typ==='중증' ? m.kind : (m.dept||m.kind||'메시지'))}</i>${esc(m.text)}${m.end?` <small>(~${mdhm(m.end)})</small>`:''}</div>`;
   const shown = new Set([...j.hit, ...j.warn]);
@@ -649,7 +667,8 @@ function renderTrauma(){
   const body = rows.map(r => {
     const ms = st.msgs.filter(m => m.hpid === r.h.hpid), loaded = r.h.sido === st.sido;
     const hit = ms.filter(m => deptMatch('외상외과', m.dept) || /외상/.test(m.text));
-    const j = {s: loaded ? (hit.length ? 'no' : 'ok') : 'all', hit, warn: [], ms, bed: st.beds[r.h.hpid] || null, trauma: true};
+    const er = ms.filter(m => m.dept === '응급실' && !hit.includes(m)), unk = loaded && !hit.length && st.msgFail;
+    const j = {s: loaded ? (hit.length ? 'no' : er.length || unk ? 'warn' : 'ok') : 'all', hit, warn: hit.length ? [] : er, unk, ms, bed: st.beds[r.h.hpid] || null, trauma: true};
     return card(r.h, j, tag(r));
   }).join('');
   $('list').innerHTML = `<div class="note" style="margin:0 0 10px">권역외상센터 ${nK}곳(보건복지부 지정)과 서울시 중증외상 최종치료센터입니다. 실시간 병상과 메시지는 위에서 고른 지역(${esc(here)}) 병원만 표시됩니다. 핫라인은 등록된 병원 핫라인 번호이며 외상센터 전용 번호가 아닐 수 있습니다.</div>`
@@ -679,7 +698,7 @@ function renderMsgs(){
   const cnt = {}; ms.forEach(m => cnt[key(m)] = (cnt[key(m)] || 0) + 1);
   const where = (SHORT[st.sido] || st.sido) + (st.sgg ? ' ' + st.sgg : '');
   $('mTitle').textContent = `${where} ${typ === '응급' ? '응급실' : '중증응급질환'} 메시지 ${ms.length}건`;
-  $('mMeta').innerHTML = st.loading ? '<span class="spin"></span>' : (st.at ? `${hm(st.at)} 조회` : '');
+  $('mMeta').innerHTML = metaTxt();
   $('mChips').innerHTML = `<button data-mf="" class="${st.mf ? '' : 'cur'}">전체 ${ms.length}</button>` +
     Object.entries(cnt).sort((a,b) => b[1]-a[1]).map(([k,c]) => `<button data-mf="${esc(k)}" class="${st.mf===k?'cur':''}">${esc(k)} ${c}</button>`).join('');
   if (st.mf) ms = ms.filter(m => key(m) === st.mf);

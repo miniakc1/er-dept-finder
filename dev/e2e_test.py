@@ -76,6 +76,42 @@ async def main():
         check('응급실 메시지 화면', '메시지' in await pg.inner_text('#mTitle'))
         await pg.tap('[data-view="list"]'); await pg.wait_for_timeout(300)
 
+        # 응급실 전체 제한은 진료과와 상관없이 '사전 확인'
+        await pg.fill('#q', '내과'); await pg.tap('#dlist [data-q="내과"]'); await pg.wait_for_timeout(300)   # 외상센터 화면을 거치며 선택이 풀림
+        check('내과 다시 선택', not await pg.eval_on_selector('#tabs', 'e=>e.hidden'))
+        st = await pg.eval_on_selector_all('#list .card', 'cs=>cs.filter(c=>c.textContent.includes("가상삼척병원")).map(c=>c.querySelector(".st")?.textContent)')
+        check('응급실 전체 제한 → 사전 확인', st == ['사전 확인'], str(st))
+
+        # 메시지 조회 실패: '제한 없음'이 하나도 없어야 함
+        async def no_msg(route):
+            if 'getEmrrmSrsillDissMsgInqire' in route.request.url: return await route.abort()
+            await api(route)
+        await pg.unroute('https://apis.data.go.kr/**'); await pg.route('https://apis.data.go.kr/**', no_msg)
+        await pg.tap('#btnRefresh'); await pg.wait_for_timeout(1500)
+        ok_n = await pg.eval_on_selector('#tabs [data-tab="ok"] b', 'e=>+e.textContent')
+        check('메시지 실패 시 제한 없음 0곳', ok_n == 0, f'ok={ok_n}')
+        check('메시지 실패 표시', '메시지 조회 실패' in await pg.inner_text('#meta'), await pg.inner_text('#meta'))
+
+        # 전부 실패 + 기본정보 만료 → 같은 지역 저장본을 날짜와 함께 표시
+        await pg.unroute('https://apis.data.go.kr/**'); await pg.route('https://apis.data.go.kr/**', lambda r: r.abort())
+        await pg.evaluate("()=>{const b=JSON.parse(localStorage.getItem('erh2.base'));b.t=0;localStorage.setItem('erh2.base',JSON.stringify(b))}")
+        await pg.reload(); await pg.wait_for_timeout(1800)
+        meta = await pg.inner_text('#meta')
+        check('저장본은 날짜와 저장 자료 표시', '저장 자료' in meta and '/' in meta, meta)
+        check('저장본 목록 표시', await cards() > 0)
+        await pg.unroute('https://apis.data.go.kr/**'); await pg.route('https://apis.data.go.kr/**', api)
+
+        # 늦게 온 이전 지역(강원) 응답이 새 지역(충남) 자료를 덮지 않아야 함
+        async def slow_gw(route):
+            if '%EA%B0%95%EC%9B%90' in route.request.url: await asyncio.sleep(1.5)   # STAGE1=강원… 요청만 늦게
+            await api(route)
+        await pg.unroute('https://apis.data.go.kr/**'); await pg.route('https://apis.data.go.kr/**', slow_gw)
+        await pg.tap('#btnRefresh'); await pg.wait_for_timeout(100)
+        await pg.select_option('#selSido', '충청남도'); await pg.wait_for_timeout(4500)   # 강원 6개 시 × 1.5초(동시 3개)가 끝날 때까지
+        snap = await pg.evaluate("()=>JSON.parse(localStorage.getItem('erh2.snap'))")
+        check('이전 지역 응답 무시', snap['sido'] == '충청남도' and not any(k.startswith('X') or k == 'A2200001' for k in snap['beds']), str(list(snap['beds'])[:5]))
+        await pg.unroute('https://apis.data.go.kr/**'); await pg.route('https://apis.data.go.kr/**', api)
+
         check('JS 오류 없음', not errs, '; '.join(errs))
         await b.close()
     print('\n실패 %d건' % len(fails) if fails else '\n모두 통과')
