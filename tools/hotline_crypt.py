@@ -1,6 +1,6 @@
 """핫라인 연락처 암호화/복호화 도구 (앱의 unlockHot()과 같은 형식).
 
-형식: hotline.enc.json = {"v":1, "it":210000, "s":salt(b64), "iv":iv(b64, 12바이트), "ct":AES-GCM 암호문(b64, 태그 포함)}
+형식: hotline.enc.json = {"v":1, "it":600000, "s":salt(b64), "iv":iv(b64, 12바이트), "ct":AES-GCM 암호문(b64, 태그 포함)}
 키:   PBKDF2-HMAC-SHA256(암호, salt, it회) → 256비트 AES-GCM 키
 평문: [[병원명, 지역약칭, 휴대폰, 업무전화, 위도, 경도], ...]  (JSON, 공백 없이)
 
@@ -14,7 +14,7 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
 from cryptography.hazmat.primitives import hashes
 
-IT = 210000
+IT = 600000
 b64e = lambda b: base64.b64encode(b).decode()
 
 def key(pw, salt, it):

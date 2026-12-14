@@ -16,7 +16,7 @@
 | `hotline.enc.json` | 병원 핫라인 연락처 (AES-GCM 암호화) |
 | `dev/` | 목업 API와 E2E 테스트 |
 | `tools/hotline_crypt.py` | 핫라인 파일 암호화와 복호화 |
-| `tools/hotline_set.py` | 한 병원 번호만 바꾸기. 평문을 디스크에 남기지 않고, `--gui`면 암호를 입력 창으로 받는다 |
+| `tools/hotline_set.py` | 한 병원 번호만 바꾸기. 평문을 디스크에 남기지 않고, `--gui`면 암호를 입력 창으로 받는다. `--rekey`는 파일 암호를 바꾼다 |
 
 ## 데이터 출처
 
