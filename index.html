@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0f2a4a">
-<title>응급실 진료과 찾기</title>
+<title>응급실 병상정보 현황</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -12,7 +12,7 @@
 /* 소방 남색 + 신호 주황. 상태색: 가능(초록) / 제한(빨강) / 확인필요(호박) / 미개설(회색) */
 :root{
   --navy:#0f2a4a;--navy2:#173a63;--orange:#f26b1d;--bg:#f3f5f8;--card:#fff;--ink:#14202e;--sub:#5b6878;--line:#dde3ea;
-  --ok:#14803c;--okbg:#e6f4ea;--no:#c62828;--nobg:#fdecea;--warn:#a15c00;--warnbg:#fff4e0;--gray:#6b7280;--graybg:#eef0f3;
+  --ok:#137a39;--okbg:#e6f4ea;--no:#c62828;--nobg:#fdecea;--warn:#a15c00;--warnbg:#fff4e0;--gray:#6b7280;--graybg:#eef0f3;
 }
 @media (prefers-color-scheme:dark){:root{--bg:#0b1522;--card:#13202f;--ink:#e8eef5;--sub:#9aa8b8;--line:#253447;--okbg:#0f2e1b;--nobg:#3a1414;--warnbg:#3a2a0d;--graybg:#1c2938;--ok:#4ade80;--no:#f87171;--warn:#fbbf24;--gray:#9ca3af}}
 *{box-sizing:border-box;min-width:0}
@@ -53,10 +53,10 @@ main{padding:12px;max-width:760px;margin:0 auto}
 .dlist .cs{display:flex;flex-wrap:wrap;gap:6px}
 .dlist button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 13px;font-size:15px;line-height:1.2;min-height:44px;min-width:44px}
 .dlist button.cur{background:var(--navy);color:#fff;border-color:var(--navy)}
-.dlist button i{font-style:normal;font-size:11px;font-weight:700;color:#fff;background:var(--no);border-radius:8px;padding:0 5px;margin-left:4px}
+.dlist button i{font-style:normal;font-size:11px;font-weight:700;color:#fff;background:#c62828;border-radius:8px;padding:0 5px;margin-left:4px}
 .dlist .none{padding:12px 2px;color:var(--sub);font-size:14px}
-.trbtn{display:flex;flex-direction:column;align-items:flex-start;width:100%;margin-top:8px;border:1px solid var(--line);border-left:6px solid var(--no);background:var(--card);border-radius:12px;padding:9px 12px;text-align:left}
-.trbtn b{font-size:15px}.trbtn small{font-size:12px;color:var(--sub)}
+.trbtn{display:flex;flex-direction:column;align-items:center;width:100%;margin-top:8px;border:1px solid var(--line);border-left:6px solid var(--no);background:var(--card);border-radius:12px;padding:10px 12px;text-align:center}
+.trbtn b{font-size:19px}.trbtn small{font-size:12px;color:var(--sub)}
 .trbtn.cur{background:var(--navy);border-color:var(--navy);color:#fff}.trbtn.cur small{color:#dfe6f3}
 .trbar{margin-bottom:8px}.trbar input{width:100%;height:42px;border:1px solid var(--line);border-radius:10px;padding:0 12px;font-size:15px;background:var(--card)}
 .trtag{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}
@@ -82,7 +82,7 @@ main{padding:12px;max-width:760px;margin:0 auto}
 .tools select.cur{background:var(--navy);color:#fff;border-color:var(--navy)}
 .tools button.cur{background:var(--navy);color:#fff;border-color:var(--navy)}
 .card{background:var(--card);border-radius:14px;border:1px solid var(--line);margin-bottom:10px;overflow:hidden;border-left:6px solid var(--gray)}
-.card.s-ok{border-left-color:var(--ok)}.card.s-no{border-left-color:var(--no)}.card.s-warn{border-left-color:#e59a1d}.card.s-na{opacity:.75}
+.card.s-ok{border-left-color:var(--ok)}.card.s-no{border-left-color:var(--no)}.card.s-warn{border-left-color:#e59a1d}
 .ch{padding:12px 12px 6px;display:flex;gap:8px;align-items:flex-start}
 .ch .nm{flex:1}
 .ch .nm b{font-size:17px}
@@ -122,10 +122,10 @@ details.more summary{color:var(--sub);cursor:pointer;padding:4px 0}
 .addr{padding:0 12px 8px;font-size:13px;color:var(--sub)}
 .addr .tel{white-space:nowrap}
 .gate{text-align:center;padding:28px 12px}.gate button{margin-top:12px;height:46px;padding:0 20px;border:0;border-radius:10px;background:var(--orange);color:#fff;font-weight:700}
-.views{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px;margin-bottom:12px}
-.views button{border:0;background:transparent;border-radius:9px;min-height:42px;font-size:14px;font-weight:600;color:var(--sub);line-height:1.2;padding:4px}
+.views{display:flex;gap:2px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px;margin-bottom:12px}
+.views button{flex:1 1 auto;display:flex;align-items:center;justify-content:center;gap:3px;border:0;background:transparent;border-radius:9px;min-height:44px;font-size:clamp(12px,3.7vw,14px);font-weight:600;letter-spacing:-.4px;white-space:nowrap;color:var(--sub);padding:4px 3px}
 .views button.cur{background:var(--navy);color:#fff}
-.views button b{display:inline-block;min-width:18px;margin-left:3px;border-radius:9px;background:var(--orange);color:#fff;font-size:11px;padding:0 5px}
+.views button b{min-width:18px;letter-spacing:0;border-radius:9px;background:var(--orange);color:#0b1f38;font-size:11px;padding:0 5px}
 .mchips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
 .mchips button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:5px 11px;font-size:13px}
 .mchips button.cur{background:var(--navy);color:#fff;border-color:var(--navy)}
@@ -134,6 +134,15 @@ details.more summary{color:var(--sub);cursor:pointer;padding:4px 0}
 .msg small{color:var(--sub)}
 .empty,.err{text-align:center;color:var(--sub);padding:30px 10px}
 .err{color:var(--no)}
+.cl{display:block;width:fit-content;margin-top:4px;padding:2px 8px;border-radius:8px;background:var(--navy);color:#fff;font-size:12.5px;font-weight:700}.cl:empty{display:none}
+.mh .cl{margin:0;white-space:nowrap}
+.callbar{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;margin-bottom:12px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);font-size:14px;text-align:left}.callbar[hidden]{display:none}
+.callbar b{white-space:nowrap}.callbar span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--sub)}
+.calls{list-style:none;margin:10px 0 0;padding:0;max-height:50vh;overflow:auto}
+.calls li{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)}
+.calls div{flex:1}.calls b,.calls small{display:block}.calls small{color:var(--sub)}
+.calls button{min-width:52px;height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:14px}
+.hotnote{display:block;width:100%;min-height:44px;margin-bottom:12px;padding:8px 12px;border:1px solid currentColor;border-radius:10px;background:var(--warnbg);color:var(--warn);font-size:14px;font-weight:700;text-align:left}.hotnote[hidden]{display:none}
 .note{font-size:12.5px;color:var(--sub);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:14px 0}
 .spin{display:inline-block;width:16px;height:16px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:r .8s linear infinite;vertical-align:-3px}
 @keyframes r{to{transform:rotate(1turn)}}
@@ -141,8 +150,10 @@ dialog{border:0;border-radius:16px;padding:0;width:min(520px,94vw);background:va
 dialog::backdrop{background:rgba(0,0,0,.5)}
 .dlg{padding:18px}
 .dlg h2{margin:0 0 8px;font-size:18px}
-.dlg p{font-size:14px;color:var(--sub);margin:6px 0}
+.nm small{word-break:keep-all}
+.dlg p{word-break:keep-all;font-size:14px;color:var(--sub);margin:6px 0}
 .dlg input{width:100%;height:44px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg)}
+.dlg .vh{position:absolute;width:1px;height:1px;padding:0;border:0;opacity:0;pointer-events:none}
 .dlg .row{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
 .dlg .row button{flex:1;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
 .dlg .row .pri{background:var(--navy);color:#fff;border-color:var(--navy)}
@@ -155,7 +166,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 <body>
 <header>
   <div class="hrow">
-    <h1>응급실 <b>진료과</b> 찾기</h1>
+    <h1>응급실 <b>병상정보</b> 현황</h1>
     <button class="ibtn" id="btnRefresh" aria-label="새로고침">새로고침</button>
     <button class="ibtn" id="btnSet" aria-label="설정">설정</button>
   </div>
@@ -168,8 +179,10 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 </header>
 
 <main>
+  <button class="hotnote" id="hotNote" type="button" hidden>핫라인 번호가 새로 바뀌었을 수 있습니다. 눌러서 암호를 다시 넣어 주세요.</button>
+  <button class="callbar" id="btnCalls" type="button" hidden></button>
   <div class="views" id="views">
-    <button data-view="list" class="cur">병원 판정</button>
+    <button data-view="list" class="cur">병원 검색</button>
     <button data-view="er">응급실 메시지</button>
     <button data-view="sv">중증질환 메시지</button>
   </div>
@@ -215,11 +228,14 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
   <div class="dlg">
     <h2>설정</h2>
     <p>공공데이터포털 마이페이지 → 개인 API 인증키에서 <b>Decoding</b> 키를 복사해 붙여넣으세요. (Encoding 키도 됩니다)</p>
-    <input id="inKey" placeholder="공공데이터포털 인증키" autocomplete="off" spellcheck="false">
+    <form id="fKey">
+    <input class="vh" type="text" autocomplete="username" value="API 인증키" readonly tabindex="-1" aria-hidden="true">
+    <input id="inKey" type="password" placeholder="공공데이터포털 인증키" aria-label="공공데이터포털 인증키" autocomplete="current-password">
     <div class="row">
-      <button id="btnKeyTest">키 확인</button>
+      <button type="button" id="btnKeyTest">키 확인</button>
       <button class="pri" id="btnKeySave">저장</button>
     </div>
+    </form>
     <p id="keyMsg"></p>
     <div class="row">
       <button id="btnClearCache">기본정보 다시 받기</button>
@@ -227,10 +243,30 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
     </div>
     <h2 style="margin-top:18px">병원 핫라인</h2>
     <p id="hotMsg">핫라인 연락처는 암호로 잠겨 있습니다.</p>
-    <input id="inHot" type="password" placeholder="핫라인 암호" autocomplete="off">
-    <div class="row"><button class="pri" id="btnHot">핫라인 열기</button><button id="btnHotOff">핫라인 지우기</button></div>
+    <form id="fHot">
+    <input class="vh" type="text" autocomplete="username" value="핫라인 암호" readonly tabindex="-1" aria-hidden="true">
+    <input id="inHot" type="password" placeholder="핫라인 암호" aria-label="핫라인 암호" autocomplete="current-password">
+    <div class="row"><button class="pri" id="btnHot">핫라인 열기</button><button type="button" id="btnHotOff">핫라인 지우기</button></div>
+    </form>
+    <details class="more"><summary>iPhone 암호 앱에 저장해 두기</summary>
+      <p>한 번 저장해 두면 다음부터는 입력 칸을 눌러 Face ID로 채울 수 있습니다. 저장할지 묻는 창이 뜨지 않으면 직접 추가하세요.</p>
+      <ol>
+        <li>암호 앱에서 <b>+</b>를 누르고 새 암호를 추가합니다.</li>
+        <li>웹사이트에 <b>miniakc1.github.io</b>를 넣습니다.</li>
+        <li>사용자 이름에 <b>API 인증키</b>, 암호에 인증키를 넣고 저장합니다.</li>
+        <li>핫라인은 사용자 이름을 <b>핫라인 암호</b>로 해서 하나 더 만듭니다.</li>
+      </ol>
+    </details>
     <p id="usage"></p>
     <p>병원 기본정보(진료과목·전화·주소)는 7일간 보관합니다. 키와 즐겨찾기는 이 기기에만 저장됩니다.</p>
+  </div>
+</dialog>
+<dialog id="dlgCalls" aria-labelledby="callsT">
+  <div class="dlg">
+    <h2 id="callsT">전화 기록</h2>
+    <p>이 앱에서 전화 버튼을 누른 기록입니다. 실제로 통화했는지는 알 수 없으니, 걸지 않았다면 지워 주세요. 이 기기에만 저장되고 24시간이 지나면 사라집니다.</p>
+    <ul class="calls" id="callList"></ul>
+    <div class="row"><button id="btnCallsClear">모두 지우기</button><button class="pri" id="btnCallsClose" autofocus>닫기</button></div>
   </div>
 </dialog>
 <dialog id="dlgLoc">
@@ -370,7 +406,8 @@ async function api(op, params, key = st.key){
   const g = t => (doc.getElementsByTagName(t)[0]?.textContent || '').trim();
   const code = g('resultCode') || g('returnReasonCode');
   if (code && code !== '00') throw new Error((g('resultMsg') || g('returnAuthMsg') || g('errMsg') || '오류') + ` (코드 ${code})`);
-  if (!res.ok && !doc.getElementsByTagName('item').length) throw new Error('HTTP ' + res.status);
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  if (doc.getElementsByTagName('parsererror').length || !code) throw new Error('응답 형식 오류');   // 깨진 응답을 '자료 없음'으로 보지 않음
   const items = [...doc.getElementsByTagName('item')].map(it => { const o = {}; for (const c of it.children) o[c.tagName] = c.textContent.trim(); return o; });
   return { items, total: num(g('totalCount')) ?? items.length };
 }
@@ -390,6 +427,7 @@ async function loadBase(force){
 }
 
 /* ---- 2) 실시간 가용병상: STAGE1만으로 되면 1회, 안 되면 시군구별 ---- */
+const pool = (q, f) => Promise.all([0,1,2].map(async () => { while (q.length) await f(q.shift()); }));   // 3개씩 동시에
 async function loadBeds(sido, sggs){
   const out = {};
   const put = items => items.forEach(i => { if (i.hpid) out[i.hpid] = i; });
@@ -399,9 +437,8 @@ async function loadBeds(sido, sggs){
       st.stage1[sido] = Date.now(); LS.set('stage1', st.stage1); } catch(e) {}   // 통신 오류는 기억하지 않음
   }
   const list = st.sgg ? [st.sgg] : sggs;
-  const q = list.slice(), errs = [];
-  const worker = async () => { while (q.length) { const s = q.shift(); try { put((await api(OP.beds, {STAGE1: sido, STAGE2: s})).items); } catch(e) { errs.push(s); } } };
-  await Promise.all([worker(), worker(), worker()]);
+  const errs = [];
+  await pool(list.slice(), async s => { try { put((await api(OP.beds, {STAGE1: sido, STAGE2: s})).items); } catch(e) { errs.push(s); } });
   if (errs.length) toast(`병상 조회 실패: ${errs.join(', ')}`);
   return out;
 }
@@ -446,18 +483,26 @@ async function load(){
   }
   st.loading = false;
   fillSido(); fillSgg(); render();
+  loadTraumaBeds();
 }
 
 /* ================= 병원 핫라인 (암호화 파일 hotline.enc.json) ================= */
 const HOT_SIDO = {'충남':'충청남도','세종':'세종특별자치시','충북':'충청북도','대전':'대전광역시','경기':'경기도','서울':'서울특별시','인천':'인천광역시','전북':'전북특별자치도',
   '강원':'강원특별자치도','경북':'경상북도','경남':'경상남도','부산':'부산광역시','대구':'대구광역시','울산':'울산광역시','광주':'전남광주통합특별시','전남':'전남광주통합특별시','제주':'제주특별자치도'};
 const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const hotBlob = () => fetch('hotline.enc.json', {cache:'no-store'}).then(r => { if (!r.ok) throw new Error('핫라인 파일 없음'); return r.json(); });
+// 이 기기에 저장한 번호가 배포된 파일과 다른 판이면 알림 (iv는 암호화할 때마다 바뀜)
+async function checkHot(){
+  if (!st.hot) return;
+  try { const old = (await hotBlob()).iv !== LS.get('hotIv', ''); $('hotNote').hidden = !(old && st.hot); } catch(e) {}
+}
 async function unlockHot(pw){
-  const blob = await fetch('hotline.enc.json', {cache:'no-store'}).then(r => { if (!r.ok) throw new Error('핫라인 파일 없음'); return r.json(); });
+  const blob = await hotBlob();
   const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
   const key = await crypto.subtle.deriveKey({name:'PBKDF2', salt:b64(blob.s), iterations:blob.it, hash:'SHA-256'}, base, {name:'AES-GCM', length:256}, false, ['decrypt']);
   let plain;
   try { plain = await crypto.subtle.decrypt({name:'AES-GCM', iv:b64(blob.iv)}, key, b64(blob.ct)); } catch(e) { throw new Error('암호가 맞지 않습니다'); }
+  LS.set('hotIv', blob.iv);
   return JSON.parse(new TextDecoder().decode(plain));
 }
 const nmKey = s => String(s||'').replace(/\(.*?\)/g,'').replace(/의료법인|재단법인|사회복지법인|학교법인|\s/g,'');
@@ -564,11 +609,28 @@ function bedCells(b){
   return out.join('') || '<div class="bc none">병상 정보 없음</div>';
 }
 function eqChip(label, v){ if (!v) return ''; const y = /^Y/.test(v), n = /^N/.test(v); return `<span class="${y?'y':n?'n':''}">${label}</span>`; }
+
+/* ================= 전화 기록 (이 기기에만, 24시간) ================= */
+const callLog = () => LS.get('calls', []).filter(c => Date.now() - c.t < WEEK / 7);
+const callAt = t => { const d = new Date(t); return d.toDateString() === new Date().toDateString() ? hm(d) : mdhm(d); };
+function callTxt(id, log = callLog()){ const c = log.filter(x => x.id === id); return c.length ? `${callAt(c[0].t)} 전화${c.length > 1 ? ` (${c.length}회)` : ''}` : ''; }
+const callTag = id => `<span class="cl" data-cl="${esc(id)}">${callTxt(id)}</span>`;
+function setCalls(log){
+  LS.set('calls', log);
+  document.querySelectorAll('[data-cl]').forEach(e => e.textContent = callTxt(e.dataset.cl, log));   // 목록을 다시 그리지 않아 펼친 메시지가 그대로 남음
+  renderCalls(log);
+}
+function renderCalls(log = callLog()){
+  $('btnCalls').hidden = !log.length;
+  if (log.length) $('btnCalls').innerHTML = `<b>전화 기록 ${new Set(log.map(c => c.id)).size}곳</b><span>최근 ${callAt(log[0].t)} ${esc(log[0].name)}</span>`;
+  $('callList').innerHTML = log.map(c => `<li><div><b>${esc(c.name)}</b><small>${callAt(c.t)} · ${esc(c.label)}</small></div><button data-calldel="${c.t}" aria-label="${esc(c.name)} ${callAt(c.t)} 기록 지우기">지우기</button></li>`).join('') || '<li>기록이 없습니다.</li>';
+}
+
 function card(h, j, extra = ''){
   const d = st.pos && h.lat ? km(st.pos[0], st.pos[1], h.lat, h.lng) : null;
   const b = j.bed, upd = b ? parseDtm(b.hvidate) : null, stale = upd && (Date.now() - upd) > 3600e3;
   const stTxt = j.unk ? '메시지 확인 불가' : j.full && !j.hit.length && !j.warn.length ? '응급실 병상 없음' :
-    j.trauma ? ({ok: '외상 제한 메시지 없음', no: '외상 관련 메시지', warn: '사전 확인'})[j.s] :
+    j.trauma ? ({ok: '외상 제한 메시지 없음', no: '외상 관련 메시지', warn: '사전 확인', na: '제한 메시지 미조회'})[j.s] :
     ({ok: st.mode==='severe' ? '불가 메시지 없음' : '제한 메시지 없음', no: st.mode==='severe' ? '수용 불가' : '응급실 진료 제한', warn: '사전 확인'})[j.s];
   const mline = (m, cls) => `<div class="msg ${cls}"><i>${esc(m.typ==='중증' ? m.kind : (m.dept||m.kind||'메시지'))}</i>${esc(m.text)}${m.end?` <small>(~${mdhm(m.end)})</small>`:''}</div>`;
   const shown = new Set([...j.hit, ...j.warn]);
@@ -577,10 +639,10 @@ function card(h, j, extra = ''){
   const msgs = j.hit.map(m => mline(m,'no')).join('') + j.warn.map(m => mline(m,'warn')).join('') + (st.mode ? '' : erWide.map(m => mline(m,'warn')).join(''));
   const restAll = st.mode ? erWide.concat(rest) : rest;
   const more = restAll.length ? `<details class="more"><summary>다른 메시지 ${restAll.length}건</summary>${restAll.map(m => mline(m,'info')).join('')}</details>` : '';
-  const bedTxt = b ? bedCells(b) : '<div class="bc none">병상 정보 없음</div>';
+  const bedTxt = b ? bedCells(b) : `<div class="bc none">${j.noBed || '병상 정보 없음'}</div>`;
   const eq = b ? `<div class="eq">${eqChip('CT',b.hvctayn)}${eqChip('MRI',b.hvmriayn)}${eqChip('조영촬영',b.hvangioayn)}${eqChip('인공호흡기',b.hvventiayn)}${eqChip('구급차',b.hvamyn)}</div>` : '';
   const hot = hotOf(h);
-  const callA = (t, label, cls='call') => t ? `<a class="${cls}" href="${telHref(t)}">${ICON.phone}<span><small>${label}</small>${esc(t)}</span></a>` : '';
+  const callA = (t, label, cls='call') => t ? `<a class="${cls}" data-call="${esc(h.hpid)}" data-lbl="${label}" href="${telHref(t)}">${ICON.phone}<span><small>${label}</small>${esc(t)}</span></a>` : '';
   const erTel = h.tel3 || h.tel1, erLbl = h.tel3 ? '응급실' : '대표';
   const calls = hot ? [callA(hot.mobile,'핫라인'), callA(hot.work,'핫라인 업무','call2'), hot.mobile && hot.work ? '' : callA(erTel, erLbl, 'call2')].filter(Boolean)
                     : [callA(erTel, erLbl), callA(h.tel3 && h.tel1 !== h.tel3 ? h.tel1 : '', '대표', 'call2')].filter(Boolean);
@@ -589,18 +651,18 @@ function card(h, j, extra = ''){
   const kakao = h.lat ? `https://map.kakao.com/link/to/${encodeURIComponent(h.name)},${h.lat},${h.lng}` : `https://map.kakao.com/?q=${encodeURIComponent(h.addr)}`;
   const naver = h.lat ? `nmap://route/car?dlat=${h.lat}&dlng=${h.lng}&dname=${encodeURIComponent(h.name)}&appname=${encodeURIComponent(location.origin)}` : `nmap://search?query=${encodeURIComponent(h.addr)}&appname=${encodeURIComponent(location.origin)}`;
   return `<article class="card s-${j.s}">
-    <div class="ch"><div class="nm"><b>${esc(h.name)}</b>${extra}
+    <div class="ch"><div class="nm"><b>${esc(h.name)}</b>${extra}${callTag(h.hpid)}
       <small>${[d!=null?`${d.toFixed(1)}km`:'', upd?`병상 ${mdhm(upd)} 입력${stale?' · <span style="color:var(--warn);font-weight:700">1시간 이상 지남</span>':''}`:''].filter(Boolean).join(' · ')}</small></div>
       ${j.s!=='all' ? `<span class="st ${j.s}">${stTxt}</span>` : ''}</div>
     <div class="bgrid">${bedTxt}</div>${eq}
     ${msgs ? `<div class="msgs">${msgs}</div>` : ''}${more}
-    <div class="addr">${esc(h.addr)} <button class="cp" data-copy="${esc(h.addr)}">주소 복사</button>${hot && erTel ? `<br><span class="tel">${erLbl} <a href="${telHref(erTel)}">${esc(erTel)}</a></span>` : ''}</div>
+    <div class="addr">${esc(h.addr)} <button class="cp" data-copy="${esc(h.addr)}">주소 복사</button>${hot && erTel ? `<br><span class="tel">${erLbl} <a data-call="${esc(h.hpid)}" data-lbl="${erLbl}" href="${telHref(erTel)}">${esc(erTel)}</a></span>` : ''}</div>
     <div class="act">${calls.slice(0,2).join('')}</div>
     <div class="act"><a href="${kakao}" target="_blank" rel="noopener">${ICON.nav}카카오맵</a><a href="${naver}">${ICON.nav}네이버지도</a></div>
   </article>`;
 }
 function render(){
-  renderMeta(); renderFavs(); renderQuick();
+  renderMeta(); renderFavs(); renderQuick(); renderCalls();
   if (!st.key) return renderGate();
   renderViews();
   if (st.view !== 'list') { if (st.base) renderMsgs(); return; }
@@ -651,6 +713,24 @@ function traumaList(){
     return h ? {h, area, sd, kind, note, i} : null;
   }).filter(Boolean);
 }
+// 고른 지역 밖 센터의 병상: 센터가 있는 시군구만 조회하고 5분 동안 다시 부르지 않음 (모두 조회하면 최대 20회)
+const tNew = () => ({beds: {}, busy: new Set()});   // beds: hpid -> {at, bed, fail}, busy: 조회 중인 '시도|시군구'
+let tr = tNew();   // 새로고침하면 통째로 바꿔, 늦게 온 이전 응답이 섞이지 않게 함
+const tFresh = h => { const t = tr.beds[h.hpid]; return t && Date.now() - t.at < 300000 ? t : null; };
+const tBed = h => st.beds[h.hpid] || tFresh(h)?.bed;
+async function loadTraumaBeds(){
+  if (st.mode !== 'trauma' || st.loading || !st.key) return;
+  const by = {}, {beds, busy} = tr;
+  traumaList().forEach(({h}) => { const t = tFresh(h), k = h.sido + '|' + h.sgg;
+    if (!st.beds[h.hpid] && !busy.has(k) && (!t || t.fail)) (by[k] = by[k] || []).push(h.hpid); });
+  const keys = Object.keys(by); if (!keys.length) return;
+  keys.forEach(k => busy.add(k)); render();
+  await pool(keys, async k => { const [STAGE1, STAGE2] = k.split('|'); let items = null;
+    try { items = (await api(OP.beds, {STAGE1, STAGE2})).items; } catch(e) {}
+    by[k].forEach(id => beds[id] = {at: Date.now(), bed: items?.find(i => i.hpid === id), fail: !items});
+    busy.delete(k); });
+  if (st.mode === 'trauma') render();
+}
 function renderTrauma(){
   $('tabs').hidden = true;
   const q = norm($('tq').value);
@@ -661,7 +741,7 @@ function renderTrauma(){
     if (st.sort === 'dist' && st.pos) return km(st.pos[0],st.pos[1],a.h.lat||0,a.h.lng||0) - km(st.pos[0],st.pos[1],b.h.lat||0,b.h.lng||0);
     const ha = a.h.sido === st.sido ? 0 : 1, hb = b.h.sido === st.sido ? 0 : 1;
     if (ha !== hb) return ha - hb;
-    const d = bedVal(st.beds[b.h.hpid]) - bedVal(st.beds[a.h.hpid]);
+    const d = bedVal(tBed(b.h)) - bedVal(tBed(a.h));
     return d || a.i - b.i;
   });
   const nK = traumaList().filter(r => r.kind === '권역').length;
@@ -671,10 +751,11 @@ function renderTrauma(){
     const ms = st.msgs.filter(m => m.hpid === r.h.hpid), loaded = r.h.sido === st.sido && (!st.sgg || r.h.sgg === st.sgg);
     const hit = ms.filter(m => deptMatch('외상외과', m.dept) || /외상/.test(m.text));
     const er = ms.filter(m => m.dept === '응급실' && !hit.includes(m)), unk = loaded && !hit.length && st.msgFail;
-    const j = {s: loaded ? (hit.length ? 'no' : er.length || unk ? 'warn' : 'ok') : 'all', hit, warn: hit.length ? [] : er, unk, ms, bed: st.beds[r.h.hpid] || null, trauma: true};
+    const j = {s: loaded ? (hit.length ? 'no' : er.length || unk ? 'warn' : 'ok') : 'na', hit, warn: hit.length ? [] : er, unk, ms, bed: tBed(r.h), trauma: true,
+      noBed: tr.busy.has(r.h.sido + '|' + r.h.sgg) ? '병상 조회 중…' : tFresh(r.h)?.fail ? '병상 조회 실패' : ''};
     return card(r.h, j, tag(r));
   }).join('');
-  $('list').innerHTML = `<div class="note" style="margin:0 0 10px">권역외상센터 ${nK}곳(보건복지부 지정)과 서울시 중증외상 최종치료센터입니다. 실시간 병상과 메시지는 위에서 고른 지역(${esc(here + (st.sgg ? ' ' + st.sgg : ''))}) 병원만 표시됩니다. 핫라인은 등록된 병원 핫라인 번호이며 외상센터 전용 번호가 아닐 수 있습니다.</div>`
+  $('list').innerHTML = `<div class="note" style="margin:0 0 10px">권역외상센터 ${nK}곳(보건복지부 지정)과 서울시 중증외상 최종치료센터입니다. 병상은 지역과 상관없이 표시하고, 제한 메시지는 위에서 고른 지역(${esc(here + (st.sgg ? ' ' + st.sgg : ''))}) 병원만 확인합니다. 핫라인은 등록된 병원 핫라인 번호이며 외상센터 전용 번호가 아닐 수 있습니다.</div>`
     + (body || '<div class="empty">찾는 외상센터가 없습니다.</div>');
   renderSorts();
 }
@@ -689,7 +770,7 @@ function setView(v){
 function renderViews(){
   const hs = new Set(regionList(false).map(h => h.hpid));
   const n = t => st.msgs.filter(m => m.typ === t && hs.has(m.hpid)).length;
-  const lab = {list:'병원 판정', er:'응급실 메시지', sv:'중증질환 메시지'};
+  const lab = {list:'병원 검색', er:'응급실 메시지', sv:'중증질환 메시지'};
   document.querySelectorAll('#views button').forEach(b => { const k = b.dataset.view, c = k === 'er' ? n('응급') : k === 'sv' ? n('중증') : 0;
     b.innerHTML = esc(lab[k]) + (c ? `<b>${c}</b>` : ''); });
 }
@@ -712,7 +793,7 @@ function renderMsgs(){
   if (!ids.length) { $('mList').innerHTML = `<div class="empty">${st.msgs.length || st.at ? '해당하는 메시지가 없습니다.' : '불러오는 중…'}</div>`; return; }
   const period = m => m.start || m.end ? ` <small>${m.start ? mdhm(m.start) : ''} ~ ${m.end ? mdhm(m.end) : ''}</small>` : '';
   $('mList').innerHTML = ids.map(id => { const h = hmap[id], hot = hotOf(h), tel = (hot && hot.mobile) || h.tel3 || h.tel1;
-    return `<article class="card s-no"><div class="mh"><b>${esc(h.name)}</b>${tel ? `<a href="${telHref(tel)}">${hot && hot.mobile ? '핫라인' : '전화'}</a>` : ''}</div>
+    return `<article class="card s-no"><div class="mh"><b>${esc(h.name)}</b>${callTag(id)}${tel ? `<a data-call="${esc(id)}" data-lbl="${hot && hot.mobile ? '핫라인' : h.tel3 ? '응급실' : '대표'}" href="${telHref(tel)}">${hot && hot.mobile ? '핫라인' : '전화'}</a>` : ''}</div>
       <div class="msgs">${by[id].map(m => `<div class="msg ${typ === '중증' ? 'no' : (m.dept === '응급실' ? 'warn' : 'no')}"><i>${esc(key(m))}</i>${esc(m.text)}${period(m)}</div>`).join('')}</div></article>`; }).join('');
 }
 
@@ -754,7 +835,7 @@ function pick(q, m){
   if (st.q === q && st.mode === m) { st.q=''; st.mode=null; $('q').value=''; }
   else { st.q = q; st.mode = m; $('q').value = q; st.tab = 'all'; }
   if (m === 'trauma') $('q').value = '';
-  $('q').blur(); render();
+  $('q').blur(); render(); loadTraumaBeds();
 }
 
 /* ================= 설정 ================= */
@@ -776,7 +857,7 @@ document.addEventListener('click', e => {
 $('selSido').onchange = e => { st.sido = e.target.value; st.sgg = ''; LS.set('sido',st.sido); LS.set('sgg',''); load(); };
 $('selSgg').onchange = e => { st.sgg = e.target.value; LS.set('sgg',st.sgg); load(); };
 $('btnStar').onclick = () => { const k = favKey(); st.favs = st.favs.includes(k) ? st.favs.filter(x=>x!==k) : st.favs.concat(k); LS.set('favs',st.favs); toast(st.favs.includes(k)?'즐겨찾기에 추가했습니다':'즐겨찾기에서 뺐습니다'); renderFavs(); };
-$('btnRefresh').onclick = () => load();
+$('btnRefresh').onclick = () => { tr = tNew(); load(); };
 $('q').oninput = suggest;
 $('dFold').onclick = () => setFold(!st.fold);
 $('btnTrauma').onclick = () => pick('외상센터', 'trauma');
@@ -820,13 +901,23 @@ $('btnLocArea').onclick = () => { $('dlgLoc').close(); const c = areaCenter(); i
   st.pos = c; st.sort = 'dist'; render(); toast(`${st.sgg || SHORT[st.sido] || st.sido} 중심 기준으로 정렬했습니다(실제 내 위치 아님)`); };
 $('btnSet').onclick = openSet;
 $('btnClose').onclick = () => $('dlgSet').close();
-$('btnHot').onclick = async () => {
+$('fHot').onsubmit = async e => {
+  e.preventDefault();
   const pw = $('inHot').value; if (!pw) return;
   $('hotMsg').textContent = '여는 중…';
-  try { st.hot = await unlockHot(pw); LS.set('hot', st.hot); hotMap = null; $('inHot').value = ''; $('hotMsg').textContent = hotTxt(); render(); }
+  try { st.hot = await unlockHot(pw); LS.set('hot', st.hot); hotMap = null; $('inHot').value = ''; $('hotMsg').textContent = hotTxt(); $('hotNote').hidden = true; render(); }
   catch(e) { $('hotMsg').textContent = e.message; }
 };
-$('btnHotOff').onclick = () => { st.hot = null; LS.set('hot', null); hotMap = null; $('hotMsg').textContent = hotTxt(); render(); };
+$('hotNote').onclick = openSet;
+document.addEventListener('click', e => {
+  const a = e.target.closest('[data-call]'), d = e.target.closest('[data-calldel]');
+  if (a) setCalls([{id: a.dataset.call, name: st.base.list.find(h => h.hpid === a.dataset.call)?.name || '', label: a.dataset.lbl, t: Date.now()}, ...callLog()]);
+  if (d) setCalls(callLog().filter(c => c.t !== +d.dataset.calldel));
+});
+$('btnCalls').onclick = () => { renderCalls(); $('dlgCalls').showModal(); };
+$('btnCallsClose').onclick = () => $('dlgCalls').close();
+$('btnCallsClear').onclick = () => { setCalls([]); $('dlgCalls').close(); };
+$('btnHotOff').onclick = () => { $('hotNote').hidden = true; st.hot = null; LS.set('hot', null); hotMap = null; $('hotMsg').textContent = hotTxt(); render(); };
 $('btnKeyTest').onclick = async () => {
   const k = $('inKey').value; if (!k.trim()) return;
   $('keyMsg').textContent = '확인 중…';
@@ -836,12 +927,13 @@ $('btnKeyTest').onclick = async () => {
     $('keyMsg').textContent = `정상: 기본정보 전국 ${r.total}곳, ${st.sido} 메시지 ${m.total}건`;
   } catch(e) { $('keyMsg').textContent = '실패: ' + e.message + ' (승인 직후에는 반영까지 1~2시간 걸릴 수 있습니다)'; }
 };
-$('btnKeySave').onclick = () => { st.key = $('inKey').value.trim(); LS.set('key', st.key); $('dlgSet').close(); toast('저장했습니다'); load(); };
+$('fKey').onsubmit = e => { e.preventDefault(); st.key = $('inKey').value.trim(); LS.set('key', st.key); $('dlgSet').close(); toast('저장했습니다'); load(); };
 $('btnClearCache').onclick = async () => { $('dlgSet').close(); st.base = null; LS.set('base', null); st.stage1 = {}; LS.set('stage1', {}); toast('기본정보를 다시 받습니다'); load(); };
-document.addEventListener('visibilitychange', () => { if (!document.hidden && st.key && (!st.at || Date.now() - st.at > 180000)) load(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) return; checkHot(); if (st.key && (!st.at || Date.now() - st.at > 180000)) load(); });
 
 if (st.base) fillSido();
-setFold(st.fold); renderFavs(); renderQuick(); load();
+setFold(st.fold); renderFavs(); setCalls(callLog());   // 24시간 지난 기록을 저장소에서도 지움
+renderQuick(); load(); checkHot();
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>

@@ -40,7 +40,9 @@ async def api(route):
         body = open(F + 'basic-info.xml', encoding='utf-8').read() if q.get('numOfRows') != '1' \
             else wrap(items_of(F + 'basic-info.xml')[:1]).replace('<totalCount>1', '<totalCount>533')
     elif op == 'getEmrrmRltmUsefulSckbdInfoInqire':
-        s2 = q.get('STAGE2'); body = wrap(items_of(F + CITY[s2] + '/realtime-beds.xml')) if s2 in CITY else EMPTY
+        s2 = q.get('STAGE2'); area = f"<area>{q.get('STAGE1')} {s2}</area>"
+        body = wrap(items_of(F + CITY[s2] + '/realtime-beds.xml')) if s2 in CITY \
+            else wrap([i for i in items_of(F + 'trauma-beds.xml') if area in i]) if os.path.exists(F + 'trauma-beds.xml') else EMPTY
     elif op == 'getEmrrmSrsillDissMsgInqire':
         body = messages()
     else:

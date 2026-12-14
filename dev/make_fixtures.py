@@ -83,4 +83,8 @@ for c, (city, _, _) in CITIES.items():
              for hp, cc, k in SEV if cc == c]
     write(os.path.join(OUT, c, 'realtime-beds.xml'), wrap(beds))
     write(os.path.join(OUT, c, 'active-messages.xml'), wrap(msgs))
+# 강원 밖 외상센터 병상: mock_api가 area(시도 시군구)로 골라 준다
+write(os.path.join(OUT, 'trauma-beds.xml'), wrap([
+    item(hpid=hp, dutyName=nm, area=area, hvidate='20261208090000', hvec=i + 1, hvs01=30, hv28=1, hvs02=3, hv42='Y', hvs26=2)
+    for i, (hp, area, nm) in enumerate(TRAUMA) if hp != 'A2200001']))
 print('가상 스냅샷을 만들었습니다:', OUT)
